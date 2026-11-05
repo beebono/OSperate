@@ -1,0 +1,15 @@
+Subject: [PATCH] rockchip: rk3568: light the RG DS+ power LED in SPL
+
+---
+--- a/arch/arm/mach-rockchip/rk3568/rk3568.c	2026-11-05 23:17:40.444797549 +0000
++++ b/arch/arm/mach-rockchip/rk3568/rk3568.c	2026-11-05 23:17:40.446332136 +0000
+@@ -125,6 +125,9 @@
+ 	/* Set core pvtpll ring length */
+ 	writel(0x00ff002b, CPU_GRF_BASE + GRF_CORE_PVTPLL_CON0);
+ 
++	writel(0x00100010, 0xfdd6000c);
++	writel(0x00100010, 0xfdd60004);
++
+ 	/* Set the emmc sdmmc0 to secure */
+ 	rk_clrreg(SGRF_BASE + SGRF_SOC_CON4, (EMMC_HPROT_SECURE_CTRL << 11
+ 		| SDMMC0_HPROT_SECURE_CTRL << 4));
