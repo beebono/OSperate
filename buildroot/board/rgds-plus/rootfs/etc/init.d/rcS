@@ -1,0 +1,109 @@
+#!/bin/sh
+R=${DSOS_ROOT:-}
+C=$R/mnt/sdcard/dsOS
+BL=/usr/libexec/dsos/bootlog
+S=/run/dsos/ssh
+
+run() {
+    if [ -n "$DSOS_DRY" ]; then echo "$*"; else "$@"; fi
+}
+
+up() {
+    if [ -n "$DSOS_DRY" ]; then echo 0; else cut -d' ' -f1 /proc/uptime; fi
+}
+
+partdev() {
+    if [ -n "$DSOS_DRY" ]; then echo "PARTLABEL=$1"; return; fi
+    for u in /sys/class/block/*/uevent; do
+        if grep -qx "PARTNAME=$1" "$u"; then
+            echo "/dev/$(sed -n 's/^DEVNAME=//p' "$u")"
+            return
+        fi
+    done
+}
+
+wifi() {
+    run modprobe rtw88_8821cs
+    if [ -z "$DSOS_DRY" ]; then
+        n=0
+        while [ ! -e /sys/class/net/wlan0 ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+    fi
+    if [ -n "$DSOS_DRY" ] || [ -e /sys/class/net/wlan0 ]; then
+        run $BL mark wlan0
+    else
+        run $BL mark wlan0-missing
+    fi
+    run wpa_supplicant -B -i wlan0 -c "$C/wifi.conf"
+    run udhcpc -b -i wlan0 -x hostname:dsos
+}
+
+audio() {
+    m=/etc/dsos/asound.state
+    [ -f "$C/asound.state" ] && m=$C/asound.state
+    run alsactl -f "$m" restore
+}
+
+panels() {
+    if dsos-panels 2>/run/dsos/panels.err; then
+        up > /run/dsos/panels-lit
+    else
+        up > /run/dsos/panels-failed
+    fi
+}
+
+later() {
+    n=0
+    while [ ! -f /run/dsos/panels-lit ] && [ ! -f /run/dsos/panels-failed ] && [ $n -lt 200 ]; do sleep 0.1; n=$((n + 1)); done
+    $BL panels
+    sleep 10
+    $BL finish
+    sleep 35
+    $BL net
+}
+
+ssh() {
+    run mkdir -p $S
+    run chmod 700 $S
+    run cp "$C/authorized_keys" $S/authorized_keys
+    run chmod 600 $S/authorized_keys
+    [ -f "$C/ssh_host_ed25519_key" ] || run dropbearkey -t ed25519 -f "$C/ssh_host_ed25519_key"
+    run cp "$C/ssh_host_ed25519_key" $S/host_key
+    run chmod 600 $S/host_key
+    run dropbear -r $S/host_key -s
+}
+
+run mount -t proc proc /proc
+run mount -t sysfs sysfs /sys
+run mkdir -p /dev/pts
+run mount -t devpts devpts /dev/pts
+run mount -t tmpfs tmpfs /run
+run mount -t tmpfs tmpfs /tmp
+t_init=$(up)
+run mkdir -p /run/dsos
+if [ -n "$DSOS_DRY" ]; then echo "dsos-panels &"; else panels & fi
+if [ -n "$DSOS_DRY" ]; then echo "modprobe panfrost &"; else modprobe panfrost & fi
+run mount -t vfat -o rw,noatime "$(partdev DSOS)" /mnt/sdcard
+run $BL start
+run $BL mark init "$t_init"
+run $BL mark card
+run $BL dmesg
+if [ -n "$DSOS_DRY" ]; then audio; else audio & fi
+
+if [ -f "$C/wifi.conf" ]; then
+    if [ -n "$DSOS_DRY" ]; then wifi; else wifi & fi
+fi
+[ -f "$C/authorized_keys" ] && ssh
+if [ -n "$DSOS_DRY" ]; then echo "/usr/libexec/dsos/adb &"; else /usr/libexec/dsos/adb & fi
+if [ -f "$C/bluetooth.on" ]; then
+    if [ -n "$DSOS_DRY" ]; then echo "/usr/libexec/dsos/bluetooth up &"; else /usr/libexec/dsos/bluetooth up & fi
+fi
+run $BL mark services
+
+if [ -n "$DSOS_DRY" ]; then
+    run $BL panels
+    run $BL finish
+    run $BL net
+else
+    later &
+fi
+exit 0

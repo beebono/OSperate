@@ -1,0 +1,208 @@
+state.rk817hp {
+	control.1 {
+		iface CARD
+		name 'Headphones Jack'
+		value false
+		comment {
+			access read
+			type BOOLEAN
+			count 1
+		}
+	}
+	control.2 {
+		iface MIXER
+		name 'Master Playback Volume'
+		value.0 201
+		value.1 201
+		comment {
+			access 'read write'
+			type INTEGER
+			count 2
+			range '0 - 255'
+			dbmin -9500
+			dbmax 0
+			dbvalue.0 -2012
+			dbvalue.1 -2012
+		}
+	}
+	control.3 {
+		iface MIXER
+		name 'Master Capture Volume'
+		value.0 255
+		value.1 255
+		comment {
+			access 'read write'
+			type INTEGER
+			count 2
+			range '0 - 255'
+			dbmin -9500
+			dbmax 0
+			dbvalue.0 0
+			dbvalue.1 0
+		}
+	}
+	control.4 {
+		iface MIXER
+		name 'Mic Capture Gain'
+		value.0 6
+		value.1 6
+		comment {
+			access 'read write'
+			type INTEGER
+			count 2
+			range '0 - 15'
+			dbmin -1800
+			dbmax 2700
+			dbvalue.0 0
+			dbvalue.1 0
+		}
+	}
+	control.5 {
+		iface MIXER
+		name 'Playback Mux'
+		value HP
+		comment {
+			access 'read write'
+			type ENUMERATED
+			count 1
+			item.0 HP
+			item.1 SPK
+		}
+	}
+}
+state.aw88166 {
+	control.1 {
+		iface MIXER
+		name 'Left PCM Playback Volume'
+		value 186
+		comment {
+			access 'read write'
+			type INTEGER
+			count 1
+			range '0 - 1023'
+		}
+	}
+	control.2 {
+		iface MIXER
+		name 'Left Fade Step'
+		value 64
+		comment {
+			access 'read write'
+			type INTEGER
+			count 1
+			range '0 - 1023'
+		}
+	}
+	control.3 {
+		iface MIXER
+		name 'Left Volume Ramp Up Step'
+		value 100
+		comment {
+			access 'read write'
+			type INTEGER
+			count 1
+			range '0 - 100000'
+		}
+	}
+	control.4 {
+		iface MIXER
+		name 'Left Volume Ramp Down Step'
+		value 500
+		comment {
+			access 'read write'
+			type INTEGER
+			count 1
+			range '0 - 100000'
+		}
+	}
+	control.5 {
+		iface MIXER
+		name 'Left Calib'
+		value 0
+		comment {
+			access 'read write'
+			type INTEGER
+			count 1
+			range '0 - 15000'
+		}
+	}
+	control.6 {
+		iface MIXER
+		name 'Left AW88166 Profile Set'
+		value Music
+		comment {
+			access 'read write'
+			type ENUMERATED
+			count 1
+			item.0 Music
+			item.1 Receiver
+		}
+	}
+	control.7 {
+		iface MIXER
+		name 'Right PCM Playback Volume'
+		value 186
+		comment {
+			access 'read write'
+			type INTEGER
+			count 1
+			range '0 - 1023'
+		}
+	}
+	control.8 {
+		iface MIXER
+		name 'Right Fade Step'
+		value 64
+		comment {
+			access 'read write'
+			type INTEGER
+			count 1
+			range '0 - 1023'
+		}
+	}
+	control.9 {
+		iface MIXER
+		name 'Right Volume Ramp Up Step'
+		value 100
+		comment {
+			access 'read write'
+			type INTEGER
+			count 1
+			range '0 - 100000'
+		}
+	}
+	control.10 {
+		iface MIXER
+		name 'Right Volume Ramp Down Step'
+		value 500
+		comment {
+			access 'read write'
+			type INTEGER
+			count 1
+			range '0 - 100000'
+		}
+	}
+	control.11 {
+		iface MIXER
+		name 'Right Calib'
+		value 0
+		comment {
+			access 'read write'
+			type INTEGER
+			count 1
+			range '0 - 15000'
+		}
+	}
+	control.12 {
+		iface MIXER
+		name 'Right AW88166 Profile Set'
+		value Music
+		comment {
+			access 'read write'
+			type ENUMERATED
+			count 1
+			item.0 Music
+			item.1 Receiver
+		}
+	}
+}

@@ -1,0 +1,55 @@
+#!/bin/sh
+L=${DSOS_LOGDIR:-/mnt/sdcard/dsOS/logs}
+B=$L/boot.txt
+uptime() {
+    if [ -n "$DSOS_UPTIME" ]; then echo "$DSOS_UPTIME"; else cut -d' ' -f1 /proc/uptime; fi
+}
+case "$1" in
+start)
+    mkdir -p "$L" 2>/dev/null || exit 0
+    [ -f "$B" ] && mv -f "$B" "$L/boot.1.txt"
+    if [ -f "$L/dmesg.txt" ]; then
+        mv -f "$L/dmesg.txt" "$L/dmesg.1.txt"
+    else
+        rm -f "$L/dmesg.1.txt"
+    fi
+    { date; cat /proc/cmdline; } > "$B" 2>/dev/null
+    sync
+    ;;
+mark)
+    [ -d "$L" ] || exit 0
+    printf '%-32s %s s\n' "$2" "${3:-$(uptime)}" 2>/dev/null >> "$B"
+    sync
+    ;;
+panels)
+    [ -d "$L" ] || exit 0
+    R=${DSOS_RUN:-/run/dsos}
+    if [ -f "$R/panels-lit" ]; then
+        printf '%-32s %s s\n' panels "$(cat "$R/panels-lit")" >> "$B"
+    elif [ -f "$R/panels-failed" ]; then
+        printf '%-32s %s s\n' panels-failed "$(cat "$R/panels-failed")" >> "$B"
+        cat "$R/panels.err" >> "$B" 2>/dev/null
+    else
+        printf '%-32s %s s\n' panels-missing "$(uptime)" >> "$B"
+    fi
+    sync
+    ;;
+dmesg)
+    [ -d "$L" ] || exit 0
+    dmesg > "$L/dmesg.txt" 2>/dev/null
+    sync
+    ;;
+net)
+    [ -d "$L" ] || exit 0
+    ip -4 addr show wlan0 >> "$B" 2>&1
+    dmesg > "$L/dmesg.txt" 2>/dev/null
+    sync
+    ;;
+finish)
+    [ -d "$L" ] || exit 0
+    { command -v dsos-bootclock >/dev/null && dsos-bootclock; /usr/libexec/dsos/bootstage; } >> "$B" 2>/dev/null
+    dmesg > "$L/dmesg.txt" 2>/dev/null
+    sync
+    ;;
+esac
+exit 0

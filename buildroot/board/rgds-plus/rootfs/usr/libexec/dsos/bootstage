@@ -1,0 +1,16 @@
+#!/bin/sh
+D=${1:-/proc/device-tree/bootstage}
+[ -d "$D" ] || exit 0
+u32() {
+    set -- $(od -An -tu1 -N4 "$1")
+    echo $(( ($1 << 24) | ($2 << 16) | ($3 << 8) | $4 ))
+}
+records() {
+    for r in "$D"/*/; do
+        [ -f "$r/name" ] && [ -f "$r/$1" ] || continue
+        echo "$(u32 "$r/$1") $(tr -d '\000' < "$r/name")"
+    done
+}
+records mark | sort -n
+records accum | sort -n | sed 's/^/accum /'
+exit 0

@@ -1,0 +1,35 @@
+#!/bin/sh
+G=/sys/kernel/config/usb_gadget/dsos
+F=/dev/usb-ffs/adb
+
+run() {
+    if [ -n "$DSOS_DRY" ]; then echo "$*"; else "$@"; fi
+}
+
+put() {
+    if [ -n "$DSOS_DRY" ]; then echo "$1 > $2"; else echo "$1" > "$2"; fi
+}
+
+serial() {
+    s=$(tr -d '\000' < /proc/device-tree/serial-number 2>/dev/null)
+    echo "${s:-dsos}"
+}
+
+[ -n "$DSOS_DRY" ] || grep -q configfs /proc/mounts || mount -t configfs none /sys/kernel/config
+run mkdir -p $G/strings/0x409 $G/configs/b.1/strings/0x409 $G/functions/ffs.adb
+put 0x18d1 $G/idVendor
+put 0x4ee7 $G/idProduct
+put "$(serial)" $G/strings/0x409/serialnumber
+put dsOS $G/strings/0x409/manufacturer
+put "Anbernic RG DS+" $G/strings/0x409/product
+put adb $G/configs/b.1/strings/0x409/configuration
+run ln -sf $G/functions/ffs.adb $G/configs/b.1/
+run mkdir -p $F
+run mount -t functionfs adb $F
+if [ -n "$DSOS_DRY" ]; then echo "adbd &"; else adbd >/dev/null 2>&1 & fi
+if [ -z "$DSOS_DRY" ]; then
+    n=0
+    while [ ! -e $F/ep1 ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+fi
+put "$(ls /sys/class/udc 2>/dev/null | head -1)" $G/UDC
+exit 0

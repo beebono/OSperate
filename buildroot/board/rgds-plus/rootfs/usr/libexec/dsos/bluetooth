@@ -1,0 +1,28 @@
+#!/bin/sh
+run() {
+    if [ -n "$DSOS_DRY" ]; then echo "$*"; else "$@"; fi
+}
+
+running() {
+    if [ -n "$DSOS_DRY" ]; then [ -n "$DSOS_RUNNING" ]; else pidof "$1" >/dev/null; fi
+}
+
+case "$1" in
+up)
+    run modprobe hci_uart
+    run modprobe -a hidp hid-nintendo
+    if ! running dbus-daemon; then
+        run mkdir -p /run/dbus /run/dsos/bluetooth
+        run dbus-uuidgen --ensure=/run/dsos/machine-id
+        run dbus-daemon --system
+    fi
+    if ! running bluetoothd; then
+        if [ -n "$DSOS_DRY" ]; then echo "bluetoothd &"; else /usr/libexec/bluetooth/bluetoothd >/dev/null 2>&1 & fi
+    fi
+    ;;
+down)
+    run killall bluetoothd
+    run modprobe -r hci_uart
+    ;;
+esac
+exit 0

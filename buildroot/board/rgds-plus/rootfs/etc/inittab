@@ -1,0 +1,3 @@
+::sysinit:/etc/init.d/rcS
+ttyS2::respawn:-/bin/sh
+::shutdown:/bin/umount -a -r

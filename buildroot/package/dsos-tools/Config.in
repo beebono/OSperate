@@ -1,0 +1,5 @@
+config BR2_PACKAGE_DSOS_TOOLS
+	bool "dsos-tools"
+	select BR2_PACKAGE_LIBDRM
+	help
+	  dsOS boot helpers: dsos-bootclock and dsos-panels.
