@@ -1,0 +1,4 @@
+config BR2_PACKAGE_ROCKNIX_EXTRA_FIRMWARE
+	bool "rocknix-extra-firmware"
+	help
+	  The AW88166 speaker tuning file from ROCKNIX extra-firmware.
