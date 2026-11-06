@@ -12,6 +12,7 @@ put() {
 
 serial() {
     s=$(tr -d '\000' < /proc/device-tree/serial-number 2>/dev/null)
+    [ -n "$s" ] || s=$(dsos-serial 2>/dev/null)
     echo "${s:-dsos}"
 }
 
