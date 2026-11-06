@@ -1,0 +1,10 @@
+--- a/rk3568-anbernic-rg-ds-plus.dts	2026-11-05 23:16:43
++++ b/rk3568-anbernic-rg-ds-plus.dts	2026-11-05 23:16:43
+@@ -1218,6 +1218,7 @@
+ 	disable-wp;
+ 	pinctrl-0 = <&sdmmc0_bus4 &sdmmc0_clk &sdmmc0_cmd &sdmmc0_det>;
+ 	pinctrl-names = "default";
++	rockchip,desired-num-phases = <90>;
+ 	sd-uhs-sdr104;
+ 	vmmc-supply = <&vcc3v3_sd>;
+ 	vqmmc-supply = <&vccio_sd>;

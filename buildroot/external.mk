@@ -18,6 +18,9 @@ define DSOS_LINUX_BOARD_DRIVERS
 	grep -q rocknix-singleadc-joypad.o $(LINUX_DIR)/drivers/input/joystick/Makefile || \
 		echo 'obj-$$(CONFIG_INPUT_JOYSTICK) += rocknix-singleadc-joypad.o' >> $(LINUX_DIR)/drivers/input/joystick/Makefile
 	cp $(DSOS_IMPORTED)/dts/rk3568-anbernic-rg-ds-plus.dts $(LINUX_DIR)/arch/arm64/boot/dts/rockchip/
+	for p in $(sort $(wildcard $(BR2_EXTERNAL_DSOS_PATH)/board/rgds-plus/dts-patches/*.patch)); do \
+		patch -p1 -N --no-backup-if-mismatch -d $(LINUX_DIR)/arch/arm64/boot/dts/rockchip < $$p || exit 1; \
+	done
 	grep -q rk3568-anbernic-rg-ds-plus.dtb $(LINUX_DIR)/arch/arm64/boot/dts/rockchip/Makefile || \
 		echo 'dtb-$$(CONFIG_ARCH_ROCKCHIP) += rk3568-anbernic-rg-ds-plus.dtb' >> $(LINUX_DIR)/arch/arm64/boot/dts/rockchip/Makefile
 endef
