@@ -14,4 +14,8 @@ l=$(line 'launch_frontend.sh')
 [ -n "$l" ] || fail "plan incomplete: $(cat "$T/plan")"
 ! grep -q 'dsos-panels' "$T/plan" || fail "the logo holder is stopped, which blanks the screens until the frontend draws"
 grep -q "cd $T/card" "$T/plan" || fail "frontend not run from the card root"
+printf 'echo "IS_DSOS=$IS_DSOS" > "%s/env"\n' "$T" > "$T/card/System/launch_frontend.sh"
+rm "$T/run/logo-done"
+env -u IS_DSOS DSOS_CARD="$T/card" DSOS_RUN="$T/run" timeout 1 sh "$S" || fail "frontend waits for the boot logo instead of starting alongside it"
+grep -qx 'IS_DSOS=1' "$T/env" || fail "frontend not told it runs on dsOS: $(cat "$T/env" 2>/dev/null)"
 echo "PASS frontend"
