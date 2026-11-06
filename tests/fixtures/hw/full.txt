@@ -26,3 +26,4 @@ led red:status
 led rtw88-mmc3:0001:1
 power battery
 power charger
+flag wifi.conf

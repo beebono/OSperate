@@ -14,6 +14,7 @@ listing() {
         for n in /sys/class/net/*; do echo "net ${n##*/}"; done
         for b in /sys/class/bluetooth/*; do [ -e "$b" ] && echo "bluetooth ${b##*/}"; done
         [ -f /mnt/sdcard/dsOS/bluetooth.on ] && echo "flag bluetooth.on"
+        [ -f /mnt/sdcard/dsOS/wifi.conf ] && echo "flag wifi.conf"
         for b in /sys/class/backlight/*; do echo "backlight ${b##*/}"; done
         for l in /sys/class/leds/*; do echo "led ${l##*/}"; done
         for p in /sys/class/power_supply/*; do echo "power ${p##*/}"; done
@@ -36,7 +37,6 @@ need "connector DSI-1 connected"
 need "connector DSI-2 connected"
 need "dri card0"
 need "dri renderD128"
-need "net wlan0"
 need "backlight backlight0"
 need "backlight backlight1"
 need "led amber:charging"
@@ -45,5 +45,6 @@ need "led red:status"
 need "power battery"
 need "power charger"
 printf '%s\n' "$L" | grep -qx "flag bluetooth.on" && need "bluetooth hci0"
+printf '%s\n' "$L" | grep -qx "flag wifi.conf" && need "net wlan0"
 [ $bad -eq 0 ] && echo "hwcheck: ok"
 exit $bad
