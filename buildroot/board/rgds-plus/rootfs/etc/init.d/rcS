@@ -20,6 +20,7 @@ partdev() {
             return
         fi
     done
+    blkid -L "$1" 2>/dev/null
 }
 
 wifi() {
@@ -82,6 +83,7 @@ t_init=$(up)
 run mkdir -p /run/dsos
 if [ -n "$DSOS_DRY" ]; then echo "dsos-panels &"; else panels & fi
 if [ -n "$DSOS_DRY" ]; then echo "modprobe panfrost &"; else modprobe panfrost & fi
+run /usr/libexec/dsos/grow
 run mount -t vfat -o rw,noatime "$(partdev DSOS)" /mnt/sdcard
 run $BL start
 run $BL mark init "$t_init"

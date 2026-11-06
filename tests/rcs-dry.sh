@@ -12,6 +12,8 @@ p=$(line dsos-panels)
 [ -n "$p" ] || fail "no dsos-panels in plan"
 [ -n "$(line 'mount.*PARTLABEL=DSOS')" ] || fail "card not mounted"
 [ "$p" -lt "$(line 'mount.*PARTLABEL=DSOS')" ] || fail "panels after card mount"
+[ -n "$(line 'libexec/dsos/grow')" ] || fail "card not grown"
+[ "$(line 'libexec/dsos/grow')" -lt "$(line 'mount.*PARTLABEL=DSOS')" ] || fail "card grown after it was mounted"
 ! grep -q wpa_supplicant "$T/plan" || fail "wpa_supplicant without wifi.conf"
 ! grep -q dropbear "$T/plan" || fail "dropbear without authorized_keys"
 grep -q 'bootlog finish' "$T/plan" || fail "no bootlog finish"

@@ -1,0 +1,39 @@
+#!/bin/sh
+SYS=${DSOS_SYS:-/sys}
+DISK=mmcblk1
+PART=${DISK}p4
+OLD=/tmp/dsos-grow-mnt
+KEEP=/run/dsos-grow
+
+run() {
+    if [ -n "$DSOS_DRY" ]; then echo "$*"; else "$@"; fi
+}
+
+grow_part() {
+    if [ -n "$DSOS_DRY" ]; then
+        echo "sfdisk -N 4 /dev/$DISK"
+    else
+        echo ", +" | sfdisk -q -N 4 --no-reread --no-tell-kernel /dev/$DISK
+    fi
+}
+
+grep -qx "PARTNAME=DSOS" "$SYS/class/block/$PART/uevent" 2>/dev/null || exit 0
+disk=$(cat "$SYS/block/$DISK/size")
+start=$(cat "$SYS/class/block/$PART/start")
+size=$(cat "$SYS/class/block/$PART/size")
+[ $((start + size)) -lt $((disk - 4096)) ] || exit 0
+
+run mkdir -p $OLD $KEEP
+run mount -o ro /dev/$PART $OLD || exit 1
+run cp -a $OLD/. $KEEP/ || { run umount $OLD; exit 1; }
+run umount $OLD
+run sfdisk --relocate gpt-bak-std /dev/$DISK || exit 1
+grow_part || exit 1
+run partx -u -n 4 /dev/$DISK || exit 1
+run mkfs.vfat -F 32 -n DSOS /dev/$PART || exit 1
+run mount /dev/$PART $OLD || exit 1
+run cp -a $KEEP/. $OLD/
+run sync
+run umount $OLD
+run rm -rf $KEEP
+exit 0

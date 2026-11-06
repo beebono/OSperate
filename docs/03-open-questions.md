@@ -76,9 +76,17 @@ starts instead of when Linux probes `leds_pwm`. Lighting it from a U-Boot
 `preboot` command instead cost 0.16 s in `bootm`, with any preboot command at all,
 including `echo`; the cause is not known, so `CONFIG_USE_PREBOOT` stays off.
 
-Kernel log notes: no eMMC (expected), a GPT backup header warning (the image is
-smaller than the card), and an `of_node_put` warning from the speaker sound card
+Kernel log notes: no eMMC (expected), a GPT backup header warning on the first
+boot only (the image is smaller than the card), and an `of_node_put` warning from the speaker sound card
 during deferred probe.
+
+## Card expansion
+
+On first boot `grow` copies the DSOS volume into RAM, moves the GPT backup to the
+end of the card, stretches DSOS to fill it, formats it FAT32 and copies the files
+back. After `partx` the kernel no longer knows the partition name, so that boot
+finds the card by its filesystem label. Measured on a 128 GB card: 252 MB became
+118.8 GB with every file kept, and the next boot left the card alone.
 
 ## Still to confirm on hardware
 
