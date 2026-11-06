@@ -1,0 +1,28 @@
+input rk805 pwrkey
+input Goodix Capacitive TouchScreen
+input adc-keys-back
+input rk817_hp Headphones
+input gpio-keys-hall
+input gpio-keys-volume
+input retrogame_joypad
+sound rk817hp
+sound aw88166
+connector DSI-1 connected
+connector DSI-2 connected
+dri card0
+dri card1
+dri renderD128
+net lo
+net sit0
+net wlan0
+bluetooth hci0
+flag bluetooth.on
+backlight backlight0
+backlight backlight1
+led amber:charging
+led green:power
+led mmc0::
+led red:status
+led rtw88-mmc3:0001:1
+power battery
+power charger

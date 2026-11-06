@@ -1,0 +1,26 @@
+Fri Nov  6 02:31:49 UTC 2026
+root=PARTLABEL=slot_a rootfstype=squashfs ro rootwait quiet loglevel=3 console=ttyS2,1500000 cpufreq.default_governor=performance
+init                             1.43 s
+card                             1.54 s
+services                         1.62 s
+wlan0                            2.30 s
+panels                           2.80 s
+kernel_start_us 3636774
+0 reset
+7196 board_init_f
+102077 SPL
+366482 end phase
+873456 board_init_r
+943823 eth_common_init
+1064538 eth_initialize
+1064754 main_loop
+2707087 bootm_start
+3306980 boot_jump_linux
+3306982 start_kernel
+accum 5887 dm_r
+accum 11504 of_live
+accum 17272 dm_spl
+accum 547286 dm_f
+3: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue qlen 1000
+    inet 192.168.1.29/24 brd 192.168.1.255 scope global wlan0
+       valid_lft forever preferred_lft forever
