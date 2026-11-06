@@ -75,14 +75,16 @@ onto the bottom panel's pixels with no rotation or flip:
 | 0 | `rk817hp` | `hw:0,0` | Headphones, and the microphone for capture |
 | 1 | `aw88166` | `hw:1,0` | Both speakers, two AW88166 amps |
 
-Open the speakers at S16_LE, 2 channels, 48 kHz. BananaOS measured that the amps
+ALSA's `default` device is the speakers (S16_LE, 2 channels, 48 kHz, through `plug`)
+and captures from the codec, set in `/etc/asound.conf`. Open the speakers at S16_LE, 2 channels, 48 kHz. BananaOS measured that the amps
 play 48 kHz whatever the I2S is set to, so other rates play at the wrong speed;
 resample to 48 kHz.
 
 Speaker volume is `Left PCM Playback Volume` and `Right PCM Playback Volume` on
 card 1, an attenuation: 0 is the loudest and 1023 is mute. dsOS restores both to
-186 at boot (50 percent on ALSA's perceptual volume curve), from
-`dsOS/asound.state` on the card if present, otherwise `/etc/dsos/asound.state`.
+0, full level, at boot, from `dsOS/asound.state` on the card if present, otherwise
+`/etc/dsos/asound.state`, so a frontend's own software volume covers the whole
+range. Slot scales samples itself and leaves the amps alone.
 BananaOS's `usr/libexec/banana/volume` holds a 101-step table from percent to
 attenuation.
 

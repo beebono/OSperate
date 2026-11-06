@@ -74,7 +74,7 @@ state.aw88166 {
 	control.1 {
 		iface MIXER
 		name 'Left PCM Playback Volume'
-		value 186
+		value 0
 		comment {
 			access 'read write'
 			type INTEGER
@@ -141,7 +141,7 @@ state.aw88166 {
 	control.7 {
 		iface MIXER
 		name 'Right PCM Playback Volume'
-		value 186
+		value 0
 		comment {
 			access 'read write'
 			type INTEGER
