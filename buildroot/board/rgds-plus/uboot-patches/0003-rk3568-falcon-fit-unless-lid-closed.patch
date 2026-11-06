@@ -1,0 +1,29 @@
+Subject: [PATCH] rockchip: rk3568: RG DS+ SPL loads the falcon FIT unless the lid is closed
+
+---
+--- c/arch/arm/mach-rockchip/rk3568/rk3568.c	2026-11-06 04:55:27.040561893 +0000
++++ d/arch/arm/mach-rockchip/rk3568/rk3568.c	2026-11-06 04:55:27.045336068 +0000
+@@ -6,6 +6,7 @@
+ #define LOG_CATEGORY LOGC_ARCH
+ 
+ #include <dm.h>
++#include <spl.h>
+ #include <misc.h>
+ #include <asm/armv8/mmu.h>
+ #include <asm/arch-rockchip/bootrom.h>
+@@ -108,6 +109,15 @@
+ 		     GPIO0D0_UART2_RXM0 << GPIO0D0_SHIFT);
+ }
+ 
++#if defined(CONFIG_XPL_BUILD) && CONFIG_IS_ENABLED(MMC)
++unsigned long board_spl_mmc_get_uboot_raw_sector(struct mmc *mmc, unsigned long raw_sect)
++{
++	if (readl(0xfdd60070) & (1 << 19))
++		return 0x8000;
++	return raw_sect;
++}
++#endif
++
+ int arch_cpu_init(void)
+ {
+ #ifdef CONFIG_XPL_BUILD
