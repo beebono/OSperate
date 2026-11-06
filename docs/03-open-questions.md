@@ -80,6 +80,36 @@ Kernel log notes: no eMMC (expected), a GPT backup header warning on the first
 boot only (the image is smaller than the card), and an `of_node_put` warning from the speaker sound card
 during deferred probe.
 
+## Falcon boot
+
+SPL skips U-Boot proper. With the lid open it loads one FIT from sector 0x8000
+(16 MiB) holding BL31, the gzip kernel and the Linux DTB, with `root=` and the
+other bootargs written into the DTB's `/chosen`, and BL31 starts Linux with the DTB
+in x0. With the lid closed at power-on it loads the U-Boot FIT at sector 0x4000
+instead, and U-Boot boots extlinux's DEFAULT label from the boot partition. That is
+the recovery path. Power to both panels lit is about 3 s by stopwatch, 1.94 s from
+the counter at kernel start.
+
+Without U-Boot proper the DTB has no `serial-number`, so `dsos-serial` rebuilds
+U-Boot's serial from the OTP cpuid (16 bytes at 0x0a, CRC32 of the odd and even
+bytes) and adb reports the same serial as before.
+
+### A/B updates under falcon
+
+The A/B design does not hold yet:
+
+- The falcon FIT is the only thing that picks the root slot, and there is one
+  copy of it. An update must rewrite it after writing the inactive slot, and a power
+  loss during that write leaves a card that boots only with the lid closed.
+- `a/` and `b/` on the boot partition and extlinux's DEFAULT are read only on the
+  lid-closed path, so that path can boot a different slot or kernel from falcon.
+- Nothing counts boot attempts, so a slot that fails to come up is never rolled
+  back.
+
+A redesign needs two FITs (one per slot) with SPL choosing between them from a
+small record it can also mark as tried, and the lid-closed path following the same
+record. Deferred by the owner; reflashing is the recovery until then.
+
 ## Card expansion
 
 On first boot `grow` copies the DSOS volume into RAM, moves the GPT backup to the
