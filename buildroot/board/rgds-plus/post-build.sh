@@ -13,4 +13,7 @@ find "$T/lib/firmware/rtw88" -type f ! -name rtw8821c_fw.bin -delete
 ln -sf /run/dsos/machine-id "$T/etc/machine-id"
 rm -rf "$T/var/lib/bluetooth"
 ln -sfn /run/dsos/bluetooth "$T/var/lib/bluetooth"
+mkdir -p "$T/usr/share/dsos"
+/usr/bin/python3 "$BR2_EXTERNAL_DSOS_PATH/../tools/mklogo.py" "$BR2_EXTERNAL_DSOS_PATH/board/rgds-plus/logo/slot-ds.svg" \
+    "$T/usr/share/dsos/bootlogo.dsl" --duration 1.0 --fps 60 --width 760
 rm -rf "$T/usr/share/man" "$T/usr/share/doc" "$T/usr/share/info"

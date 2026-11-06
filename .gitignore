@@ -2,3 +2,4 @@ stock/
 work/
 .superpowers/
 out/
+__pycache__/
