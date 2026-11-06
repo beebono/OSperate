@@ -9,7 +9,8 @@
 - Build on BananaOS and ROCKNIX board support. Both screens already run on mainline.
 - The project is called dsOS.
 - Ship ROCKNIX's `aw88166_acf.bin` as BananaOS does.
-- Safety before speed: automatic update rollback stays; five seconds is a target.
+- Speed first for now (2026-11-06): falcon mode is allowed and automatic rollback is
+  deferred; reflashing the card is the recovery until rollback is revisited.
 
 ## Open
 
