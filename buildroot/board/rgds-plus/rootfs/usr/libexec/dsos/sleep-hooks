@@ -1,0 +1,54 @@
+#!/bin/sh
+SYS=${DSOS_SYS:-/sys}
+RUN=${DSOS_RUN:-/run/dsos}
+C=${DSOS_CARD:-/mnt/sdcard}/dsOS
+UDC=$SYS/kernel/config/usb_gadget/dsos/UDC
+
+run() {
+    if [ -n "$DSOS_DRY" ]; then echo "$*"; else "$@"; fi
+}
+
+case "$1" in
+pre)
+    if [ -s "$UDC" ] && [ -n "$(cat "$UDC")" ]; then
+        cat "$UDC" > "$RUN/udc"
+        echo "" > "$UDC"
+    fi
+    if [ -d "$SYS/module/rtw88_8821cs" ]; then
+        if [ -n "$DSOS_DRY" ] || pidof wpa_supplicant > /dev/null; then
+            run touch "$RUN/wifi-was-up"
+        fi
+        run killall udhcpc wpa_supplicant
+        run modprobe -r rtw88_8821cs rtw88_8821c rtw88_sdio rtw88_core
+        run touch "$RUN/wifi-unloaded"
+    fi
+    if [ -d "$SYS/module/hci_uart" ]; then
+        run touch "$RUN/bluetooth-was-up"
+        run /usr/libexec/dsos/bluetooth down
+    fi
+    ;;
+post)
+    if [ -f "$RUN/wifi-unloaded" ]; then
+        run rm -f "$RUN/wifi-unloaded"
+        run modprobe rtw88_8821cs
+        if [ -f "$RUN/wifi-was-up" ]; then
+            run rm -f "$RUN/wifi-was-up"
+            if [ -z "$DSOS_DRY" ]; then
+                n=0
+                while [ ! -e /sys/class/net/wlan0 ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+            fi
+            run wpa_supplicant -B -i wlan0 -c "$C/wifi.conf"
+            run udhcpc -b -i wlan0 -x hostname:dsos
+        fi
+    fi
+    if [ -f "$RUN/udc" ]; then
+        cat "$RUN/udc" > "$UDC"
+        rm -f "$RUN/udc"
+    fi
+    if [ -f "$RUN/bluetooth-was-up" ]; then
+        run rm -f "$RUN/bluetooth-was-up"
+        run /usr/libexec/dsos/bluetooth up
+    fi
+    ;;
+esac
+exit 0

@@ -1,6 +1,7 @@
 #!/bin/sh
 CARD=${DSOS_CARD:-/mnt/sdcard}
 export IS_DSOS=1
+export DSOS_SLEEP=/usr/libexec/dsos/sleep
 export ALSA_CONFIG_PATH=/usr/share/alsa/alsa.conf:/run/dsos/asound.conf
 
 run() {

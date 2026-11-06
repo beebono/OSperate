@@ -110,6 +110,22 @@ A redesign needs two FITs (one per slot) with SPL choosing between them from a
 small record it can also mark as tried, and the lid-closed path following the same
 record. Deferred by the owner; reflashing is the recovery until then.
 
+## Sleep
+
+Deep sleep (`deep` in `/sys/power/mem_sleep`, PSCI system suspend through rkbin BL31 v1.45) works when two
+things are out of the way first, as BananaOS also found for the first: the RTL8821CS driver (`rtw88_8821cs` and its
+helpers, unloaded, then loaded again and Wi-Fi rejoined after the wake), and the adb gadget, unbound from
+`fcc00000.usb` (with it bound the controller sometimes refuses with `-EAGAIN` and the suspend is aborted). With
+Wi-Fi loaded the deep sleep hung on the way back: panels lit, nothing answering. Every kernel stage under
+`pm_test` passed, so the hang is past Linux's part.
+
+`/usr/libexec/dsos/sleep` does it: `sleep-hooks pre`, a sync, a 4-hour RTC alarm for a battery check, then deep sleep
+again for as long as the lid stays shut (the `LID` line in `/sys/kernel/debug/gpio` reads `lo`), `s2idle` if deep
+fails, and exit 3 at 5% or less on battery. Each sleep is a line in `dsOS/logs/sleep.log`. The frontend gets the
+command as `DSOS_SLEEP`. Measured: a lid sleep of 190 s woken by the lid (irq 76); resume takes about 1.6 s, of
+which the panels are 0.95 s and the empty SDIO bus of the Wi-Fi 0.54 s. `s2idle` also works (woken by the RK817
+alarm in 10.8 s, about 2 s to resume).
+
 ## Card expansion
 
 On first boot `grow` copies the DSOS volume into RAM, moves the GPT backup to the

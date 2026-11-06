@@ -1,0 +1,64 @@
+#!/bin/sh
+SYS=${DSOS_SYS:-/sys}
+CARD=${DSOS_CARD:-/mnt/sdcard}
+HOOK=${DSOS_HOOK:-/usr/libexec/dsos/sleep-hooks}
+LOG=$CARD/dsOS/logs/sleep.log
+ALARM=$SYS/class/rtc/rtc0/wakealarm
+BATTERY=$SYS/class/power_supply/battery
+CHECK_SECONDS=14400
+LOW_PERCENT=5
+
+suspend() {
+    if [ -n "$DSOS_SUSPEND" ]; then
+        "$DSOS_SUSPEND" "$1"
+        return
+    fi
+    echo "$1" > "$SYS/power/mem_sleep" && echo mem > "$SYS/power/state"
+}
+
+lid_shut() {
+    grep '|LID ' "$SYS/kernel/debug/gpio" 2>/dev/null | grep -q ' in  lo '
+}
+
+battery_low() {
+    [ "$(cat "$BATTERY/status" 2>/dev/null)" = Charging ] && return 1
+    level=$(cat "$BATTERY/capacity" 2>/dev/null) || return 1
+    [ "$level" -le $LOW_PERCENT ]
+}
+
+uptime_s() {
+    cut -d' ' -f1 /proc/uptime
+}
+
+log() {
+    echo "$(date '+%F %T') $*" >> "$LOG"
+}
+
+"$HOOK" pre
+sync
+mode=deep
+status=0
+while :; do
+    echo 0 > "$ALARM"
+    echo "+$CHECK_SECONDS" > "$ALARM"
+    from=$(uptime_s)
+    if ! suspend $mode; then
+        if [ $mode = deep ]; then
+            log "deep sleep failed, trying s2idle"
+            mode=s2idle
+            suspend $mode || { log "s2idle failed"; break; }
+        else
+            log "s2idle failed"
+            break
+        fi
+    fi
+    log "$mode from $from to $(uptime_s) woken by irq $(cat "$SYS/power/pm_wakeup_irq" 2>/dev/null)"
+    if battery_low; then
+        log "battery at $(cat "$BATTERY/capacity") percent"
+        status=3
+        break
+    fi
+    lid_shut || break
+done
+"$HOOK" post
+exit $status
