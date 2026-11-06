@@ -120,7 +120,7 @@ finds the card by its filesystem label. Measured on a 128 GB card: 252 MB became
 
 ## Still to confirm on hardware
 
-- Headphones: output, the jack switch, and the microphone.
+- The headset microphone.
 - Bluetooth pairing with a controller or headset.
 - The `OTG` port as a USB host.
 - UART pad locations, if serial is ever needed.

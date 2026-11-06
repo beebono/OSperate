@@ -1,0 +1,25 @@
+#!/bin/sh
+RUN=${DSOS_RUN:-/run/dsos}
+case "$1" in
+    hp) card=rk817hp ;;
+    *) card=aw88166 ;;
+esac
+cat > "$RUN/asound.conf.new" <<CONF
+pcm.!default {
+	type asym
+	playback.pcm {
+		type plug
+		slave { pcm "hw:$card" format S16_LE channels 2 rate 48000 }
+	}
+	capture.pcm {
+		type plug
+		slave { pcm "hw:rk817hp" format S16_LE channels 2 rate 48000 }
+	}
+}
+
+ctl.!default {
+	type hw
+	card $card
+}
+CONF
+mv "$RUN/asound.conf.new" "$RUN/asound.conf"

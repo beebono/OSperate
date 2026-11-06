@@ -42,6 +42,11 @@ audio() {
     m=/etc/dsos/asound.state
     [ -f "$C/asound.state" ] && m=$C/asound.state
     run alsactl -f "$m" restore
+    if [ -n "$DSOS_DRY" ]; then
+        echo "dsos-jack | audio-route &"
+    else
+        dsos-jack | while read -r state; do /usr/libexec/dsos/audio-route "$state"; done &
+    fi
 }
 
 panels() {
@@ -75,12 +80,14 @@ ssh() {
 
 run mount -t proc proc /proc
 run mount -t sysfs sysfs /sys
+run mount -t debugfs debugfs /sys/kernel/debug
 run mkdir -p /dev/pts
 run mount -t devpts devpts /dev/pts
 run mount -t tmpfs tmpfs /run
 run mount -t tmpfs tmpfs /tmp
 t_init=$(up)
 run mkdir -p /run/dsos
+run /usr/libexec/dsos/audio-route speaker
 if [ -n "$DSOS_DRY" ]; then echo "dsos-panels &"; else panels & fi
 if [ -n "$DSOS_DRY" ]; then echo "modprobe panfrost &"; else modprobe panfrost & fi
 run /usr/libexec/dsos/grow

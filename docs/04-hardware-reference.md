@@ -40,14 +40,14 @@ All button and stick events come from `retrogame_joypad`. Read it without
 | D-pad | `retrogame_joypad` | `BTN_DPAD_UP`, `BTN_DPAD_DOWN`, `BTN_DPAD_LEFT`, `BTN_DPAD_RIGHT` |
 | L1, R1, L2, R2 | `retrogame_joypad` | `BTN_TL`, `BTN_TR`, `BTN_TL2`, `BTN_TR2` |
 | Start, Select | `retrogame_joypad` | `BTN_START`, `BTN_SELECT` |
-| F | `retrogame_joypad` | `BTN_MODE` |
+| Anbernic logo key (F in BananaOS) | `retrogame_joypad` | `BTN_MODE` |
 | Back | `adc-keys-back` | `BTN_Z` |
 | Stick | `retrogame_joypad` | `ABS_X`, `ABS_Y`, -1800 to 1800; up and left are negative |
 | Stick press | `retrogame_joypad` | `BTN_THUMBL` |
 | Volume up, down | `gpio-keys-volume` | `KEY_VOLUMEUP`, `KEY_VOLUMEDOWN` |
 | Lid | `gpio-keys-hall` | `SW_LID`, 1 closed, 0 open |
 | Power key | `rk805 pwrkey` | `KEY_POWER` |
-| Headphone jack | `rk817_hp Headphones` | not measured; the owner has no headphones |
+| Headphone jack | `rk817_hp Headphones` | `SW_HEADPHONE_INSERT`, 1 in |
 
 The F and Back names come from BananaOS (`bananad.c`, `docs/EMULATORS.md`).
 
@@ -92,9 +92,15 @@ The right amp (`2-0035`) logs `check pll lock fail` and `device start failed` on
 every stream start, on dsOS and BananaOS alike, and plays anyway. Both speakers
 were heard at the same level with the same tone. Ignore the messages.
 
-The OS does not switch outputs when headphones go in. The frontend watches
-`SW_HEADPHONE_INSERT` on `rk817_hp Headphones` (or the `Headphones Jack` control on
-card 0) and opens card 0 instead. Headphones are not yet tested on hardware.
+The OS switches outputs when headphones go in. `dsos-jack` watches
+`SW_HEADPHONE_INSERT` on `rk817_hp Headphones`, and `audio-route` rewrites
+`/run/dsos/asound.conf` (which `/etc/asound.conf` links to) so the default pcm plays
+on `rk817hp` with headphones in and on `aw88166` without. A program that is already
+running sees the change only if `ALSA_CONFIG_PATH` names that file and it reopens the
+pcm; the frontend gets `ALSA_CONFIG_PATH` from dsOS, and Slot reopens when the jack
+changes. Tested on hardware: output follows the jack both ways. The jack pin also
+shows as `Headphone detection` in `/sys/kernel/debug/gpio`, high with headphones in;
+dsOS mounts debugfs for frontends that read it.
 
 ## Bluetooth
 
