@@ -109,52 +109,101 @@ def point_at(pts, frac):
     return pts[-1]
 
 
+ANIMS = ("animate", "animateTransform", "animateMotion")
+NUM = r"-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
+
+
+def fmt(v):
+    return "%.10g" % v
+
+
+def lerp_text(values, k, p):
+    if k >= len(values) - 1:
+        return values[-1]
+    a, b = values[k], values[k + 1]
+    pa, pb = re.split(NUM, a), re.split(NUM, b)
+    na, nb = [float(v) for v in re.findall(NUM, a)], [float(v) for v in re.findall(NUM, b)]
+    if pa != pb or len(na) != len(nb):
+        return a if p < 1 else b
+    out = [pa[0]]
+    for i, (x, y) in enumerate(zip(na, nb)):
+        out.append(fmt(x + (y - x) * p))
+        out.append(pa[i + 1])
+    return "".join(out)
+
+
+def value_at(anim, t):
+    k, p = progress(anim, t)
+    if anim.tag == q("animateMotion"):
+        frac = interpolate(floats(anim.get("keyPoints")), k, p)
+        return point_at(polyline(anim.get("path")), frac)
+    values = [v.strip() for v in anim.get("values").split(";")]
+    if anim.get("calcMode") == "discrete":
+        return values[min(k, len(values) - 1)]
+    return lerp_text(values, k, p)
+
+
 class Animation:
     def __init__(self, text):
         self.root = ET.fromstring(text)
-        self.strokes = [p for p in self.root.iter(q("path")) if p.get("pathLength")]
-        self.circle = next(self.root.iter(q("circle")))
-        self.scale_anim = self.circle.find(q("animateTransform"))
-        self.motion_anim = self.circle.find(q("animateMotion"))
-        self.duration = float(self.scale_anim.get("dur").rstrip("s"))
+        anims = [a for a in self.root.iter() if a.tag in [q(n) for n in ANIMS]]
+        self.duration = max(float(a.get("dur").rstrip("s")) for a in anims)
+        rect = next(r for r in self.root.iter(q("rect")) if r.get("fill"))
+        self.bg = rgb(rect.get("fill"))
+        self.fg = next(rgb(e.get(k)) for e in self.root.iter() for k in ("fill", "stroke")
+                       if e is not rect and (e.get(k) or "").startswith("#"))
 
-    def stroke_offset(self, i, t):
-        anim = next(a for a in self.strokes[i].findall(q("animate")) if a.get("attributeName") == "stroke-dashoffset")
-        k, p = progress(anim, t)
-        return interpolate(floats(anim.get("values")), k, p)
-
-    def stroke_visible(self, i, t):
-        anim = next(a for a in self.strokes[i].findall(q("animate")) if a.get("attributeName") == "visibility")
-        k, _ = progress(anim, t)
-        values = anim.get("values").split(";")
-        return values[min(k, len(values) - 1)] == "visible"
-
-    def dot_scale(self, t):
-        k, p = progress(self.scale_anim, t)
-        return interpolate(floats(self.scale_anim.get("values")), k, p)
-
-    def dot_offset(self, t):
-        k, p = progress(self.motion_anim, t)
-        frac = interpolate(floats(self.motion_anim.get("keyPoints")), k, p)
-        return point_at(polyline(self.motion_anim.get("path")), frac)
+    def at(self, t):
+        root = ET.fromstring(ET.tostring(self.root))
+        for el in list(root.iter()):
+            anims = [a for a in el if a.tag in [q(n) for n in ANIMS]]
+            if not anims:
+                continue
+            motion = None
+            for a in anims:
+                el.remove(a)
+                v = value_at(a, t)
+                if a.tag == q("animateMotion"):
+                    motion = v
+                elif a.tag == q("animateTransform"):
+                    tr = "%s(%s)" % (a.get("type"), v)
+                    old = el.get("transform")
+                    el.set("transform", old + " " + tr if old and a.get("additive") == "sum" else tr)
+                else:
+                    el.set(a.get("attributeName"), v)
+            if motion:
+                tr = "translate(%s %s)" % (fmt(motion[0]), fmt(motion[1]))
+                old = el.get("transform")
+                el.set("transform", tr + " " + old if old else tr)
+        for path in root.iter(q("path")):
+            if path.get("pathLength") is None:
+                continue
+            scale = length(polyline(path.get("d"))) / float(path.attrib.pop("pathLength"))
+            for k in ("stroke-dasharray", "stroke-dashoffset"):
+                if path.get(k) is not None:
+                    path.set(k, " ".join(fmt(v * scale) for v in floats(path.get(k))))
+        return root
 
     def still(self, t):
-        root = ET.fromstring(ET.tostring(self.root))
-        strokes = [p for p in root.iter(q("path")) if p.get("pathLength")]
-        for i, path in enumerate(strokes):
-            for a in list(path):
-                path.remove(a)
-            n = length(polyline(path.get("d")))
-            del path.attrib["pathLength"]
-            path.set("stroke-dasharray", "%.4f %.4f" % (n, n))
-            path.set("stroke-dashoffset", "%.4f" % (self.stroke_offset(i, t) * n))
-            path.set("visibility", "visible" if self.stroke_visible(i, t) else "hidden")
-        circle = next(root.iter(q("circle")))
-        for a in list(circle):
-            circle.remove(a)
-        x, y = self.dot_offset(t)
-        circle.set("transform", "translate(%.4f %.4f) scale(%.6f)" % (x, y, self.dot_scale(t)))
-        return ET.tostring(root)
+        return ET.tostring(self.at(t))
+
+
+def knots(text):
+    k = [tuple(float(v) for v in pair.split(":")) for pair in text.split(",")]
+    if len(k) < 2 or k[0] != (0.0, 0.0):
+        raise ValueError("timing must start at 0:0 and have two knots")
+    for (s0, o0), (s1, o1) in zip(k, k[1:]):
+        if s1 <= s0 or o1 <= o0:
+            raise ValueError("timing knots must increase")
+    return k
+
+
+def source_time(k, out):
+    if out >= k[-1][1]:
+        return k[-1][0]
+    for (s0, o0), (s1, o1) in zip(k, k[1:]):
+        if out <= o1:
+            return s0 + (s1 - s0) * (out - o0) / (o1 - o0)
 
 
 def rgb(text):
@@ -214,18 +263,23 @@ def main():
     ap.add_argument("svg")
     ap.add_argument("out")
     ap.add_argument("--duration", type=float, default=1.0)
+    ap.add_argument("--timing", type=knots)
     ap.add_argument("--fps", type=int, default=60)
     ap.add_argument("--width", type=int, default=760)
     args = ap.parse_args()
     anim = Animation(open(args.svg).read())
-    bg = rgb(next(anim.root.iter(q("rect"))).get("fill"))
-    fg = rgb(anim.circle.get("fill"))
-    n = max(2, round(args.duration * args.fps))
+    bg, fg = anim.bg, anim.fg
+    if args.timing:
+        end = args.timing[-1][1]
+        n = round(end * args.fps) + 1
+        times = [source_time(args.timing, end * i / (n - 1)) for i in range(n)]
+    else:
+        n = max(2, round(args.duration * args.fps))
+        times = [anim.duration * i / (n - 1) for i in range(n)]
     body = bytearray()
     size = None
     for i in range(n):
-        t = anim.duration * i / (n - 1)
-        size, data = render(anim.still(t), args.width, bg, fg)
+        size, data = render(anim.still(times[i]), args.width, bg, fg)
         packed = rle(data)
         body += struct.pack("<I", len(packed)) + packed
     w, h = size
