@@ -97,6 +97,9 @@ if [ -n "$DSOS_DRY" ]; then echo "/usr/libexec/dsos/adb &"; else /usr/libexec/ds
 if [ -f "$C/bluetooth.on" ]; then
     if [ -n "$DSOS_DRY" ]; then echo "/usr/libexec/dsos/bluetooth up &"; else /usr/libexec/dsos/bluetooth up & fi
 fi
+if [ -f "$R/mnt/sdcard/System/launch_frontend.sh" ]; then
+    if [ -n "$DSOS_DRY" ]; then echo "/usr/libexec/dsos/frontend &"; else /usr/libexec/dsos/frontend & fi
+fi
 run $BL mark services
 
 if [ -n "$DSOS_DRY" ]; then

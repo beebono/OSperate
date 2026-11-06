@@ -1,0 +1,20 @@
+#!/bin/sh
+CARD=${DSOS_CARD:-/mnt/sdcard}
+RUN=${DSOS_RUN:-/run/dsos}
+
+run() {
+    if [ -n "$DSOS_DRY" ]; then echo "$*"; else "$@"; fi
+}
+
+[ -f "$CARD/System/launch_frontend.sh" ] || exit 0
+n=0
+while [ ! -f "$RUN/logo-done" ] && [ $n -lt 30 ]; do
+    sleep 0.1
+    n=$((n + 1))
+done
+run cd "$CARD"
+if [ -n "$DSOS_DRY" ]; then
+    echo "sh $CARD/System/launch_frontend.sh"
+else
+    cd "$CARD" && exec sh "$CARD/System/launch_frontend.sh" > /dev/null 2>&1
+fi
