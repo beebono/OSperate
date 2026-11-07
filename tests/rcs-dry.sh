@@ -17,6 +17,8 @@ p=$(line dsos-panels)
 ! grep -q wpa_supplicant "$T/plan" || fail "wpa_supplicant without wifi.conf"
 ! grep -q dropbear "$T/plan" || fail "dropbear without authorized_keys"
 [ -n "$(line 'mount -t debugfs debugfs /sys/kernel/debug')" ] || fail "debugfs not mounted, so the frontend cannot see the headphone jack"
+[ -n "$(line 'ip link set lo up')" ] || fail "loopback not brought up"
+[ "$(line 'ip link set lo up')" -lt "$(line 'libexec/dsos/adb')" ] || fail "adb starts before loopback"
 mkdir -p "$T/root/mnt/sdcard/System"
 touch "$T/root/mnt/sdcard/System/launch_frontend.sh"
 DSOS_DRY=1 DSOS_ROOT="$T/root" sh "$S" > "$T/plan"

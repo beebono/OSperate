@@ -85,6 +85,7 @@ run mkdir -p /dev/pts
 run mount -t devpts devpts /dev/pts
 run mount -t tmpfs tmpfs /run
 run mount -t tmpfs tmpfs /tmp
+run ip link set lo up
 t_init=$(up)
 run mkdir -p /run/dsos
 run /usr/libexec/dsos/audio-route speaker
