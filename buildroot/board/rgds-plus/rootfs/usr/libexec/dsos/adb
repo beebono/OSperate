@@ -29,25 +29,41 @@ run ln -sf $G/functions/ffs.adb $G/configs/b.1/
 run mkdir -p $F
 run mount -t functionfs adb $F
 bind() {
-    if [ -z "$DSOS_DRY" ]; then
-        [ -z "$(cat $G/UDC)" ] || return 0
-        [ ! -f "$RUN/udc" ] || return 0
-        n=0
-        while [ ! -e $F/ep1 ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+    if [ -n "$DSOS_DRY" ]; then
+        echo "while kill -0 \$pid; do wait for $F/ep1 and absent $RUN/udc, write UDC, sleep 1 on failure; done"
+        put "$(ls /sys/class/udc 2>/dev/null | head -1)" $G/UDC
+        return 0
     fi
-    put "$(ls /sys/class/udc 2>/dev/null | head -1)" $G/UDC
+    pid=$1
+    while kill -0 "$pid" 2>/dev/null; do
+        if [ -n "$(cat $G/UDC)" ]; then
+            return 0
+        fi
+        if [ -e $F/ep1 ] && [ ! -f "$RUN/udc" ]; then
+            u=$(ls /sys/class/udc 2>/dev/null | head -1)
+            if [ -n "$u" ] && [ ! -f "$RUN/udc" ] && echo "$u" > $G/UDC 2>/dev/null; then
+                return 0
+            fi
+            sleep 1
+        fi
+        sleep 0.2
+    done
 }
 
 if [ -n "$DSOS_DRY" ]; then
     echo "while true; do"
-    echo "ewdbd -c /etc/ewdbd.conf 2>&1 | logger -t ewdbd &"
+    echo "{ sh -c 'exec ewdbd -c /etc/ewdbd.conf'; echo \"ewdbd exited \$?\"; } 2>&1 | logger -t ewdbd &"
     bind
     echo "wait; sleep 1; done"
     exit 0
 fi
+mkdir -p "$RUN"
 while true; do
-    { ewdbd -c /etc/ewdbd.conf 2>&1 | logger -t ewdbd; } &
-    bind
+    rm -f "$RUN/ewdbd.pid"
+    { sh -c 'echo $$ > "$1"; exec ewdbd -c /etc/ewdbd.conf' sh "$RUN/ewdbd.pid"; echo "ewdbd exited $?"; } 2>&1 | logger -t ewdbd &
+    n=0
+    while [ ! -s "$RUN/ewdbd.pid" ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+    bind "$(cat "$RUN/ewdbd.pid" 2>/dev/null)"
     wait
     sleep 1
 done
