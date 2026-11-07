@@ -16,6 +16,8 @@ done
 [ -f "$C" ] || fail "$C not found"
 ! grep -q '@VERSION@' "$C" || fail "version not filled in"
 grep -qx "ro.build.version.release = $(cat VERSION)" "$C" || fail "version not in $C"
+grep -qx 'ro.build.version.sdk = 0' "$C" || fail "sdk not in $C"
+grep -qx 'drm = grep . /sys/class/drm/\*/status' "$C" || fail "[bugreport] lacks drm"
 for m in 'logcat = ewdb-logcat' 'getprop = ewdb-getprop' 'input = ewdb-input' \
     'screencap = ewdb-screencap' 'bugreportz = ewdb-bugreportz'; do
     grep -q "^$m" "$C" || fail "[commands] lacks $m"
