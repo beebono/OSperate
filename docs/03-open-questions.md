@@ -66,9 +66,14 @@ blocking legacy modeset each, lets both power-on sequences run at once: both pan
 lit at 2.76 s instead of 4.12 s. Each panel's power-on still takes about 1.35 s, of
 which 0.51 s is the two 255 ms waits in its init sequence.
 
-adb works over the USB-C port: a configfs gadget with FunctionFS (`18d1:4ee7`),
-Buildroot's `adbd` 4.2.2, root shell. The host lists it as a Nexus 4, which this
-`adbd` reports for every device, and the serial comes from the SoC.
+adb works over the USB-C port: a configfs gadget with FunctionFS (`18d1:4ee7`)
+served by ewdb's `ewdbd`, which replaced Buildroot's `adbd` 4.2.2, with a root
+shell. `adb devices -l` shows `product:dsos model:RG_DS_Plus device:rgds-plus` and
+the serial comes from the SoC. It speaks shell v2 (exit codes, separate stderr) and
+`exec-out`, and `screencap` is `ewdb-screencap`, so `adb exec-out screencap -p`
+works. Its config is `/etc/ewdbd.conf`; a copy at `dsOS/ewdbd.conf` on the card
+overrides it. `adb shell input` is `ewdb-input`, which injects keys and touches
+directly; `input text` goes through `ewdb-input --serve`, started at boot.
 
 The green power LED (`pwm5`, pin GPIO0_C4) is lit by a two-register write in
 SPL (`buildroot/board/rgds-plus/uboot-patches/`), about 0.4 s after the counter
@@ -89,6 +94,13 @@ in x0. With the lid closed at power-on it loads the U-Boot FIT at sector 0x4000
 instead, and U-Boot boots extlinux's DEFAULT label from the boot partition. That is
 the recovery path. Power to both panels lit is about 3 s by stopwatch, 1.94 s from
 the counter at kernel start.
+
+`adb reboot bootloader` also takes the U-Boot path. ewdb reboots with the command
+`bootloader`, Linux's `syscon-reboot-mode` (`dts-patches/0004`) writes `BOOT_FASTBOOT`
+(0x5242C309) to the boot mode register in the PMU GRF (0xfdc20200), and SPL
+(`uboot-patches/0004`) sees it, writes `BOOT_NORMAL` back so U-Boot proper does not
+start fastboot and the next boot is falcon again, and loads the U-Boot FIT whatever
+the lid.
 
 Without U-Boot proper the DTB has no `serial-number`, so `dsos-serial` rebuilds
 U-Boot's serial from the OTP cpuid (16 bytes at 0x0a, CRC32 of the odd and even

@@ -1,0 +1,28 @@
+--- a/rk3568-anbernic-rg-ds-plus.dts	2026-11-07 16:20:18
++++ b/rk3568-anbernic-rg-ds-plus.dts	2026-11-07 16:20:18
+@@ -7,6 +7,7 @@
+ #include <dt-bindings/input/linux-event-codes.h>
+ #include <dt-bindings/leds/common.h>
+ #include <dt-bindings/pinctrl/rockchip.h>
++#include <dt-bindings/soc/rockchip,boot-mode.h>
+ #include <dt-bindings/soc/rockchip,vop2.h>
+ #include "rk3568.dtsi"
+ 
+@@ -1163,6 +1164,17 @@
+ 	vccio5-supply = <&vcc_3v3>;
+ 	vccio6-supply = <&vcc_1v8>;
+ 	vccio7-supply = <&vcc_1v8>;
++};
++
++&pmugrf {
++	reboot-mode {
++		compatible = "syscon-reboot-mode";
++		offset = <0x200>;
++		mode-bootloader = <BOOT_FASTBOOT>;
++		mode-loader = <BOOT_BL_DOWNLOAD>;
++		mode-normal = <BOOT_NORMAL>;
++		mode-recovery = <BOOT_RECOVERY>;
++	};
+ };
+ 
+ &pwm1 {
