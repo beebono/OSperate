@@ -13,7 +13,9 @@ Every component shipped in a dsOS image, and every file under `/lib/firmware`.
 | RK3568 DDR init | `rk3568_ddr_1056MHz_v1.23.bin` | Rockchip binary license | https://github.com/rockchip-linux/rkbin |
 | RK3568 BL31 | `rk3568_bl31_v1.45.elf` | Rockchip binary license | https://github.com/rockchip-linux/rkbin |
 | Buildroot packages | Buildroot 2026.02.3 | per package, see the build's `legal-info` | https://buildroot.org |
-| android-tools (adbd) | 4.2.2+git20130218, as pinned by Buildroot 2026.02.3 | Apache-2.0 | https://launchpad.net/ubuntu/+source/android-tools |
+| ewdb (ewdbd and device tools) | 1 | Apache-2.0 | the sibling ewdb repository |
+| creack/pty (in ewdb) | v1.1.24 | MIT | https://github.com/creack/pty |
+| golang.org/x/sys (in ewdb) | v0.49.0 | BSD-3-Clause | https://cs.opensource.google/go/x/sys |
 | Mesa (Panfrost, GBM, EGL, GLES) | 25.0.7, with the upstream `pan_cast_and_pack` fix; package recipe adapted from BananaOS (MIT) | MIT, SGI-B-2.0, Khronos | https://mesa3d.org |
 | BlueZ | as pinned by Buildroot 2026.02.3 | GPL-2.0+, LGPL-2.1+ | https://www.bluez.org |
 | D-Bus | as pinned by Buildroot 2026.02.3 | AFL-2.1 or GPL-2.0+ | https://www.freedesktop.org/wiki/Software/dbus |

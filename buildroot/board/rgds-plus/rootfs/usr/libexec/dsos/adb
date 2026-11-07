@@ -27,7 +27,7 @@ put adb $G/configs/b.1/strings/0x409/configuration
 run ln -sf $G/functions/ffs.adb $G/configs/b.1/
 run mkdir -p $F
 run mount -t functionfs adb $F
-if [ -n "$DSOS_DRY" ]; then echo "adbd &"; else adbd >/dev/null 2>&1 & fi
+if [ -n "$DSOS_DRY" ]; then echo "ewdbd &"; else ewdbd >/dev/null 2>&1 & fi
 if [ -z "$DSOS_DRY" ]; then
     n=0
     while [ ! -e $F/ep1 ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done

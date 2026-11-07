@@ -1,3 +1,4 @@
 source "$BR2_EXTERNAL_DSOS_PATH/package/dsos-tools/Config.in"
+source "$BR2_EXTERNAL_DSOS_PATH/package/ewdb/Config.in"
 source "$BR2_EXTERNAL_DSOS_PATH/package/rocknix-extra-firmware/Config.in"
 source "$BR2_EXTERNAL_DSOS_PATH/package/mesa3d-panfrost/Config.in"

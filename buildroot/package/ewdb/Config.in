@@ -1,0 +1,7 @@
+config BR2_PACKAGE_EWDB
+	bool "ewdb"
+	depends on BR2_PACKAGE_HOST_GO_TARGET_ARCH_SUPPORTS
+	help
+	  The e-waste debug bridge: an adb compatible daemon for Linux
+	  handhelds, with ewdb-getprop, ewdb-logcat, ewdb-bugreportz,
+	  ewdb-input and ewdb-screencap.

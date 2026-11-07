@@ -7,6 +7,7 @@ mkdir -p "$T/mnt/sdcard" "$T/run" "$T/root"
 chmod 700 "$T/root"
 printf 'BASEOS_TARGET=rgdsplus\nBASEOS_MODEL="Anbernic RG DS+"\nBASEOS_VERSION=%s\nBASEOS_PLATFORM=rk3568\nBASEOS_PANEL_ROTATION_CCW=0\n' \
     "$V" > "$T/etc/baseos-release"
+sed -i "s/@VERSION@/$V/" "$T/etc/ewdbd.conf"
 rm -rf "$T/root/.ssh"
 ln -s /run/dsos/ssh "$T/root/.ssh"
 find "$T/lib/firmware/rtw88" -type f ! -name rtw8821c_fw.bin -delete
