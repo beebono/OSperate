@@ -1,0 +1,22 @@
+#!/bin/sh
+DEV=${DSOS_BOOTFLAG_DEV:-/dev/mmcblk1}
+SECTOR=65535
+MAGIC=DSOSUBOOT
+
+flagged() {
+    [ "$(dd if="$DEV" bs=512 skip=$SECTOR count=1 status=none | head -c ${#MAGIC})" = "$MAGIC" ]
+}
+
+case $1 in
+set)
+    printf %s "$MAGIC" | dd of="$DEV" bs=512 seek=$SECTOR count=1 conv=notrunc,sync,fsync status=none && flagged
+    ;;
+clear)
+    flagged || exit 0
+    dd if=/dev/zero of="$DEV" bs=512 seek=$SECTOR count=1 conv=notrunc,fsync status=none
+    ;;
+*)
+    echo "usage: bootflag set|clear" >&2
+    exit 2
+    ;;
+esac

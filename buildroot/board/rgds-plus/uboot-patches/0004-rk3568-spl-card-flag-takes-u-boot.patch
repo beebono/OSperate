@@ -1,0 +1,28 @@
+Subject: [PATCH] rockchip: rk3568: RG DS+ SPL takes the U-Boot path when the card holds the boot flag
+
+---
+--- c/arch/arm/mach-rockchip/rk3568/rk3568.c	2026-11-07 18:19:58
++++ d/arch/arm/mach-rockchip/rk3568/rk3568.c	2026-11-07 18:20:05
+@@ -5,7 +5,10 @@
+ 
+ #define LOG_CATEGORY LOGC_ARCH
+ 
++#include <blk.h>
+ #include <dm.h>
++#include <memalign.h>
++#include <mmc.h>
+ #include <spl.h>
+ #include <misc.h>
+ #include <asm/armv8/mmu.h>
+@@ -112,6 +115,11 @@
+ #if defined(CONFIG_XPL_BUILD) && CONFIG_IS_ENABLED(MMC)
+ unsigned long board_spl_mmc_get_uboot_raw_sector(struct mmc *mmc, unsigned long raw_sect)
+ {
++	ALLOC_CACHE_ALIGN_BUFFER(u8, flag, 512);
++
++	if (blk_dread(mmc_get_blk_desc(mmc), 0xffff, 1, flag) == 1 &&
++	    !memcmp(flag, "DSOSUBOOT", 9))
++		return raw_sect;
+ 	if (readl(0xfdd60070) & (1 << 19))
+ 		return 0x8000;
+ 	return raw_sect;

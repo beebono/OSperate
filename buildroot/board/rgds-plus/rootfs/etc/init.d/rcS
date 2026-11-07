@@ -88,6 +88,7 @@ run mount -t tmpfs tmpfs /tmp
 run ip link set lo up
 t_init=$(up)
 run mkdir -p /run/dsos
+if [ -n "$DSOS_DRY" ]; then echo "/usr/libexec/dsos/bootflag clear &"; else /usr/libexec/dsos/bootflag clear & fi
 run /usr/libexec/dsos/audio-route speaker
 if [ -n "$DSOS_DRY" ]; then echo "dsos-panels &"; else panels & fi
 if [ -n "$DSOS_DRY" ]; then echo "modprobe panfrost &"; else modprobe panfrost & fi

@@ -95,12 +95,19 @@ instead, and U-Boot boots extlinux's DEFAULT label from the boot partition. That
 the recovery path. Power to both panels lit is about 3 s by stopwatch, 1.94 s from
 the counter at kernel start.
 
-`adb reboot bootloader` also takes the U-Boot path. ewdb reboots with the command
-`bootloader`, Linux's `syscon-reboot-mode` (`dts-patches/0004`) writes `BOOT_FASTBOOT`
-(0x5242C309) to the boot mode register in the PMU GRF (0xfdc20200), and SPL
-(`uboot-patches/0004`) sees it, writes `BOOT_NORMAL` back so U-Boot proper does not
-start fastboot and the next boot is falcon again, and loads the U-Boot FIT whatever
-the lid.
+`adb reboot bootloader` also takes the U-Boot path. A flag in the PMU GRF boot mode
+register does not work: the warm reset clears every PMU GRF `os_reg` before SPL
+runs. The flag lives on the card instead, in sector 65535, the last sector before
+the boot partition at 32 MiB, outside every partition and well past the falcon FIT
+(about 7 MB from 16 MiB). ewdbd.conf maps `reboot.bootloader` to
+`/usr/libexec/dsos/bootflag set && reboot`, which writes `DSOSUBOOT` padded with
+zeros to that sector and reboots. SPL (`uboot-patches/0004`) reads the sector from
+the card it booted from and, if it starts with `DSOSUBOOT`, loads the U-Boot FIT
+whatever the lid. SPL never writes the card. Early in every boot rcS runs
+`bootflag clear` in the background, which reads the sector and zeroes it only if it
+holds the magic, so normal boots never write the card and the boot after the
+U-Boot one is falcon again. `check-image.sh` fails a build whose image has
+anything in that sector.
 
 Without U-Boot proper the DTB has no `serial-number`, so `dsos-serial` rebuilds
 U-Boot's serial from the OTP cpuid (16 bytes at 0x0a, CRC32 of the odd and even
