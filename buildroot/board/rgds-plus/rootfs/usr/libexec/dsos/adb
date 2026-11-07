@@ -1,6 +1,7 @@
 #!/bin/sh
 G=/sys/kernel/config/usb_gadget/dsos
 F=/dev/usb-ffs/adb
+RUN=${DSOS_RUN:-/run/dsos}
 
 run() {
     if [ -n "$DSOS_DRY" ]; then echo "$*"; else "$@"; fi
@@ -27,10 +28,26 @@ put adb $G/configs/b.1/strings/0x409/configuration
 run ln -sf $G/functions/ffs.adb $G/configs/b.1/
 run mkdir -p $F
 run mount -t functionfs adb $F
-if [ -n "$DSOS_DRY" ]; then echo "ewdbd &"; else ewdbd >/dev/null 2>&1 & fi
-if [ -z "$DSOS_DRY" ]; then
-    n=0
-    while [ ! -e $F/ep1 ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+bind() {
+    if [ -z "$DSOS_DRY" ]; then
+        [ -z "$(cat $G/UDC)" ] || return 0
+        [ ! -f "$RUN/udc" ] || return 0
+        n=0
+        while [ ! -e $F/ep1 ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+    fi
+    put "$(ls /sys/class/udc 2>/dev/null | head -1)" $G/UDC
+}
+
+if [ -n "$DSOS_DRY" ]; then
+    echo "while true; do"
+    echo "ewdbd -c /etc/ewdbd.conf 2>&1 | logger -t ewdbd &"
+    bind
+    echo "wait; sleep 1; done"
+    exit 0
 fi
-put "$(ls /sys/class/udc 2>/dev/null | head -1)" $G/UDC
-exit 0
+while true; do
+    { ewdbd -c /etc/ewdbd.conf 2>&1 | logger -t ewdbd; } &
+    bind
+    wait
+    sleep 1
+done

@@ -13,6 +13,7 @@ line() { grep -n "$1" "$T/plan" | head -1 | cut -d: -f1; }
 l=$(line 'launch_frontend.sh')
 [ -n "$l" ] || fail "plan incomplete: $(cat "$T/plan")"
 ! grep -q 'dsos-panels' "$T/plan" || fail "the logo holder is stopped, which blanks the screens until the frontend draws"
+grep -q 'logger -t frontend' "$T/plan" || fail "frontend output not sent to the logger"
 grep -q "cd $T/card" "$T/plan" || fail "frontend not run from the card root"
 printf 'echo "IS_DSOS=$IS_DSOS" > "%s/env"; echo "ALSA_CONFIG_PATH=$ALSA_CONFIG_PATH" >> "%s/env"\n' "$T" "$T" > "$T/card/System/launch_frontend.sh"
 rm "$T/run/logo-done"

@@ -86,6 +86,8 @@ run mount -t devpts devpts /dev/pts
 run mount -t tmpfs tmpfs /run
 run mount -t tmpfs tmpfs /tmp
 run ip link set lo up
+run syslogd -O /var/log/messages -s 1024 -b 1
+run klogd
 t_init=$(up)
 run mkdir -p /run/dsos
 run /usr/libexec/dsos/audio-route speaker
@@ -108,6 +110,7 @@ if [ -f "$C/bluetooth.on" ]; then
     if [ -n "$DSOS_DRY" ]; then echo "/usr/libexec/dsos/bluetooth up &"; else /usr/libexec/dsos/bluetooth up & fi
 fi
 if [ -f "$R/mnt/sdcard/System/launch_frontend.sh" ]; then
+    if [ -n "$DSOS_DRY" ]; then echo "ewdb-input --serve &"; else ewdb-input --serve & fi
     if [ -n "$DSOS_DRY" ]; then echo "/usr/libexec/dsos/frontend &"; else /usr/libexec/dsos/frontend & fi
 fi
 run $BL mark services

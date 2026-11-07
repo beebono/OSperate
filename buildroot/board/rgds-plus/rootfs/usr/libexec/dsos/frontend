@@ -11,7 +11,7 @@ run() {
 [ -f "$CARD/System/launch_frontend.sh" ] || exit 0
 run cd "$CARD"
 if [ -n "$DSOS_DRY" ]; then
-    echo "sh $CARD/System/launch_frontend.sh"
+    echo "sh $CARD/System/launch_frontend.sh 2>&1 | logger -t frontend"
 else
-    cd "$CARD" && exec sh "$CARD/System/launch_frontend.sh" > /dev/null 2>&1
+    cd "$CARD" && exec sh "$CARD/System/launch_frontend.sh" 2>&1 | logger -t frontend
 fi
