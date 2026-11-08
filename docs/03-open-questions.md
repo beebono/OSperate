@@ -70,9 +70,9 @@ adb works over the USB-C port: a configfs gadget with FunctionFS (`18d1:4ee7`)
 served by ewdb's `ewdbd`, which replaced Buildroot's `adbd` 4.2.2, with a root
 shell. `adb devices -l` shows `product:dsos model:RG_DS_Plus device:rgds-plus` and
 the serial comes from the SoC. It speaks shell v2 (exit codes, separate stderr) and
-`exec-out`, and `screencap` is `ewdb-screencap`, so `adb exec-out screencap -p`
+`exec-out`, and `screencap` is `ewdbd screencap`, so `adb exec-out screencap -p`
 works. Its config is `/etc/ewdbd.conf`; a copy at `dsOS/ewdbd.conf` on the card
-overrides it. `adb shell input` is `ewdb-input`, which injects keys and touches
+overrides it. `adb shell input` is `ewdbd input`, which injects keys and touches
 directly; `input text` goes through `ewdb-input --serve`, started at boot.
 
 The green power LED (`pwm5`, pin GPIO0_C4) is lit by a two-register write in
