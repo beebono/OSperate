@@ -8,14 +8,20 @@ kernels; find devices by name.
 
 | Screen | DRM connector | Mode | Touch |
 | --- | --- | --- | --- |
-| Top | `DSI-2` (DSI1, VP1) | 1024x768, about 60 Hz | none |
-| Bottom | `DSI-1` (DSI0, VP0) | 1024x768, about 60 Hz | Goodix GT911 |
+| Top | `DSI-2` (DSI1, VP1) | 1024x768, 59.9986 Hz | none |
+| Bottom | `DSI-1` (DSI0, VP0) | 1024x768, 59.9986 Hz | Goodix GT911 |
 
 Both are on `/dev/dri/card0` (`rockchip-drm`). `/dev/dri/card1` and
 `/dev/dri/renderD128` belong to the GPU. At boot `dsos-panels` lights both panels,
 then drops DRM master and keeps its framebuffers alive, so a frontend can take
 master and set its own modes. A frontend that opens the first connector without
 naming it gets the bottom screen.
+
+Both panels ask for 62.77 MHz and get 62769231 Hz (816 MHz / 13, `dclk_vop0` and
+`dclk_vop1` in `/sys/kernel/debug/clk/clk_summary`). With the panel maker's front porches
+(120 and 16: htotal 1304, vtotal 800) that is 60.1699 Hz. `dts-patches/0003` moves them to
+127 and 14 (htotal 1311, vtotal 798), 59.9986 Hz, the smallest change within 0.002 Hz of 60
+that keeps every number's digit count, as BananaOS's `banana-panel-tune` chooses.
 
 Light both panels in one non-blocking atomic commit per panel, or both at once:
 each panel's power-on takes about 1.35 s and a blocking modeset per panel doubles
@@ -24,8 +30,8 @@ that.
 ## GPU
 
 Mali-G52 r1 through Mesa 25.0.7 Panfrost: EGL 1.5 on GBM, OpenGL ES 3.1. The
-`panfrost` module is loaded in the background at boot. kmscube renders at
-60.17 fps, locked to the panel. Set `MESA_SHADER_CACHE_DIR` to a writable
+`panfrost` module is loaded in the background at boot. kmscube renders locked to
+the panel. Set `MESA_SHADER_CACHE_DIR` to a writable
 directory on the card: the root filesystem is read-only and the default cache
 location fails.
 
