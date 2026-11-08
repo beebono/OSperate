@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+umask 077
+{
+    grep -q '^[[:space:]]*ctrl_interface=' "$1" || echo ctrl_interface=/var/run/wpa_supplicant
+    cat "$1"
+} > "$2"

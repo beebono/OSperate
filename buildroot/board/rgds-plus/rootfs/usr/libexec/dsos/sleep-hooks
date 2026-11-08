@@ -33,12 +33,15 @@ post)
         run modprobe rtw88_8821cs
         if [ -f "$RUN/wifi-was-up" ]; then
             run rm -f "$RUN/wifi-was-up"
-            if [ -z "$DSOS_DRY" ]; then
-                n=0
-                while [ ! -e /sys/class/net/wlan0 ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+            if [ -f "$C/wifi.conf" ]; then
+                if [ -z "$DSOS_DRY" ]; then
+                    n=0
+                    while [ ! -e /sys/class/net/wlan0 ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+                fi
+                run /usr/libexec/dsos/wifi-conf "$C/wifi.conf" "$RUN/wpa_supplicant.conf"
+                run wpa_supplicant -B -i wlan0 -c "$RUN/wpa_supplicant.conf"
+                run udhcpc -b -i wlan0 -p /run/udhcpc.wlan0.pid -x hostname:dsos
             fi
-            run wpa_supplicant -B -i wlan0 -c "$C/wifi.conf"
-            run udhcpc -b -i wlan0 -x hostname:dsos
         fi
     fi
     if [ -f "$RUN/udc" ]; then

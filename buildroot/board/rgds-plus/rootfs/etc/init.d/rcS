@@ -34,8 +34,9 @@ wifi() {
     else
         run $BL mark wlan0-missing
     fi
-    run wpa_supplicant -B -i wlan0 -c "$C/wifi.conf"
-    run udhcpc -b -i wlan0 -x hostname:dsos
+    run /usr/libexec/dsos/wifi-conf "$C/wifi.conf" /run/dsos/wpa_supplicant.conf
+    run wpa_supplicant -B -i wlan0 -c /run/dsos/wpa_supplicant.conf
+    run udhcpc -b -i wlan0 -p /run/udhcpc.wlan0.pid -x hostname:dsos
 }
 
 audio() {

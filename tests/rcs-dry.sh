@@ -52,11 +52,16 @@ touch "$T/root/mnt/sdcard/dsOS/bluetooth.on"
 mkdir -p "$T/root/mnt/sdcard/System"
 touch "$T/root/mnt/sdcard/System/launch_frontend.sh"
 DSOS_DRY=1 DSOS_ROOT="$T/root" sh "$S" > "$T/plan"
-w=$(line wpa_supplicant)
+w=$(line '^wpa_supplicant ')
 d=$(line 'dropbear ')
 [ -n "$w" ] || fail "no wpa_supplicant with wifi.conf"
 [ -n "$d" ] || fail "no dropbear with authorized_keys"
-grep -q 'udhcpc -b -i wlan0 -x hostname:dsos' "$T/plan" || fail "udhcpc sends no hostname"
+grep -q 'udhcpc -b -i wlan0 -p /run/udhcpc.wlan0.pid -x hostname:dsos' "$T/plan" || fail "udhcpc sends no hostname or keeps no pidfile for the frontend"
+c=$(line 'libexec/dsos/wifi-conf')
+grep -qx "/usr/libexec/dsos/wifi-conf $T/root/mnt/sdcard/dsOS/wifi.conf /run/dsos/wpa_supplicant.conf" "$T/plan" || fail "no runtime supplicant config built from the card"
+grep -qx 'wpa_supplicant -B -i wlan0 -c /run/dsos/wpa_supplicant.conf' "$T/plan" || fail "wpa_supplicant does not use the runtime config"
+[ -n "$c" ] && [ "$c" -lt "$w" ] || fail "runtime config built after wpa_supplicant starts"
+! grep -q "wpa_supplicant .*sdcard/dsOS/wifi.conf" "$T/plan" || fail "wpa_supplicant reads the card config directly"
 grep -q 'bootlog mark wlan0' "$T/plan" || fail "no wlan0 mark"
 grep -q 'bootlog net' "$T/plan" || fail "no network snapshot"
 [ "$(line dsos-panels)" -lt "$w" ] || fail "wifi before panels"
