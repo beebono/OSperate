@@ -3,9 +3,10 @@ SYS=${DSOS_SYS:-/sys}
 RUN=${DSOS_RUN:-/run/dsos}
 C=${DSOS_CARD:-/mnt/sdcard}/dsOS
 UDC=$SYS/kernel/config/usb_gadget/dsos/UDC
+SW=${DSOS_SLOTWIFI:-/run/slotwifi.on}
 
 run() {
-    if [ -n "$DSOS_DRY" ]; then echo "$*"; else "$@"; fi
+    if [ -n "$DSOS_DRY" ]; then echo "$*"; [ "$1" != "$DSOS_DRY_FAIL" ]; else "$@"; fi
 }
 
 case "$1" in
@@ -33,14 +34,14 @@ post)
         run modprobe rtw88_8821cs
         if [ -f "$RUN/wifi-was-up" ]; then
             run rm -f "$RUN/wifi-was-up"
-            if [ -f "$C/wifi.conf" ]; then
+            if [ -f "$C/wifi.conf" ] && [ ! -f "$SW" ]; then
                 if [ -z "$DSOS_DRY" ]; then
                     n=0
                     while [ ! -e /sys/class/net/wlan0 ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
                 fi
-                run /usr/libexec/dsos/wifi-conf "$C/wifi.conf" "$RUN/wpa_supplicant.conf"
-                run wpa_supplicant -B -i wlan0 -c "$RUN/wpa_supplicant.conf"
-                run udhcpc -b -i wlan0 -p /run/udhcpc.wlan0.pid -x hostname:dsos
+                run /usr/libexec/dsos/wifi-conf "$C/wifi.conf" "$RUN/wpa_supplicant.conf" &&
+                    run wpa_supplicant -B -i wlan0 -c "$RUN/wpa_supplicant.conf" &&
+                    run udhcpc -b -i wlan0 -p /run/udhcpc.wlan0.pid -x hostname:dsos
             fi
         fi
     fi

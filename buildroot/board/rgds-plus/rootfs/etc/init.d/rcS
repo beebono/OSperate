@@ -5,7 +5,7 @@ BL=/usr/libexec/dsos/bootlog
 S=/run/dsos/ssh
 
 run() {
-    if [ -n "$DSOS_DRY" ]; then echo "$*"; else "$@"; fi
+    if [ -n "$DSOS_DRY" ]; then echo "$*"; [ "$1" != "$DSOS_DRY_FAIL" ]; else "$@"; fi
 }
 
 up() {
@@ -34,9 +34,10 @@ wifi() {
     else
         run $BL mark wlan0-missing
     fi
-    run /usr/libexec/dsos/wifi-conf "$C/wifi.conf" /run/dsos/wpa_supplicant.conf
-    run wpa_supplicant -B -i wlan0 -c /run/dsos/wpa_supplicant.conf
-    run udhcpc -b -i wlan0 -p /run/udhcpc.wlan0.pid -x hostname:dsos
+    [ -f "$R/run/slotwifi.on" ] && return
+    run /usr/libexec/dsos/wifi-conf "$C/wifi.conf" /run/dsos/wpa_supplicant.conf &&
+        run wpa_supplicant -B -i wlan0 -c /run/dsos/wpa_supplicant.conf &&
+        run udhcpc -b -i wlan0 -p /run/udhcpc.wlan0.pid -x hostname:dsos
 }
 
 audio() {

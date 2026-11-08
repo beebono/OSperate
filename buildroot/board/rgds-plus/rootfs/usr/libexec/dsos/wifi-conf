@@ -1,7 +1,12 @@
 #!/bin/sh
-set -e
 umask 077
-{
+t=$2.tmp
+if {
     grep -q '^[[:space:]]*ctrl_interface=' "$1" || echo ctrl_interface=/var/run/wpa_supplicant
     cat "$1"
-} > "$2"
+} > "$t"; then
+    mv -f "$t" "$2"
+else
+    rm -f "$t"
+    exit 1
+fi

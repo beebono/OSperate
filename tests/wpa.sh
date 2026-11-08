@@ -20,5 +20,9 @@ for O in /output/rgds-plus /output/rgds-plus-dev; do
     out=$($L $T/usr/sbin/wpa_supplicant -i dsos-none -c "$W/ap.conf" -D nl80211 2>&1) || true
     ! printf '%s\n' "$out" | grep -q 'Failed to read or parse configuration' || fail "$O wpa_supplicant rejects a ctrl_interface AP config: $out"
     printf '%s\n' "$out" | grep -q 'Failed to initialize driver interface' || fail "$O wpa_supplicant stopped before the driver: $out"
+    printf 'network={\r\n\tssid="home"\r\n\tpsk="secret12"\r\n}\r\n' > "$W/crlf.conf"
+    sh buildroot/board/rgds-plus/rootfs/usr/libexec/dsos/wifi-conf "$W/crlf.conf" "$W/run.conf"
+    out=$($L $T/usr/sbin/wpa_supplicant -i dsos-none -c "$W/run.conf" -D nl80211 2>&1) || true
+    ! printf '%s\n' "$out" | grep -q 'Failed to read or parse configuration' || fail "$O wpa_supplicant rejects a runtime config built from a CRLF card file: $out"
 done
 echo "PASS wpa"
