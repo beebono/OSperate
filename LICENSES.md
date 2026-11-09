@@ -16,6 +16,7 @@ Every component shipped in a dsOS image, and every file under `/lib/firmware`.
 | ewdb (ewdbd and device tools) | 1 | Apache-2.0 | the sibling ewdb repository |
 | creack/pty (in ewdb) | v1.1.24 | MIT | https://github.com/creack/pty |
 | golang.org/x/sys (in ewdb) | v0.49.0 | BSD-3-Clause | https://cs.opensource.google/go/x/sys |
+| fastfetch | 2.70.0, with its bundled yyjson | MIT | https://github.com/fastfetch-cli/fastfetch |
 | Mesa (Panfrost, GBM, EGL, GLES) | 25.0.7, with the upstream `pan_cast_and_pack` fix; package recipe adapted from BananaOS (MIT) | MIT, SGI-B-2.0, Khronos | https://mesa3d.org |
 | BlueZ | as pinned by Buildroot 2026.02.3 | GPL-2.0+, LGPL-2.1+ | https://www.bluez.org |
 | D-Bus | as pinned by Buildroot 2026.02.3 | AFL-2.1 or GPL-2.0+ | https://www.freedesktop.org/wiki/Software/dbus |
