@@ -93,8 +93,13 @@ output is clean. Without that, use `--sleep-state freeze`.
 - **POWER CYCLE**, **SWAP TO DS / DSi**, a game picked from the no-dumps
   game list, and **RESET** of a game picked from the firmware's list write
   `next` and exit with 72.
-- **The guest powering off** (the DSi Menu's power-off, the DS power line)
+- **A DSi powering off** (its power button, the DSi Menu's power-off)
   exits with 70.
+- **A DS powering off** goes back to the supervisor's own command, with 72
+  and no `next`: a DS has no power-off of its own, so it is the firmware's
+  programs closing (PictoChat, Download Play, the settings), which a real
+  DS does by turning itself off. The saves and the firmware's settings are
+  written first.
 - **A DSiWare title that exits** (the DSi soft reset that would otherwise
   quit) goes back to the menu the session started from, with 72.
 
