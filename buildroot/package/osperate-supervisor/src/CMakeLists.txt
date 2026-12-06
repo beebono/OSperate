@@ -11,8 +11,9 @@ add_compile_options(-Wall -Wextra)
 add_library(osperate_policy STATIC supervisor/policy.cpp)
 target_include_directories(osperate_policy PUBLIC supervisor)
 
-add_executable(osperate-supervisor supervisor/main.cpp)
-target_link_libraries(osperate-supervisor PRIVATE osperate_policy)
+find_package(Threads REQUIRED)
+add_executable(osperate-supervisor supervisor/main.cpp supervisor/pad.cpp)
+target_link_libraries(osperate-supervisor PRIVATE osperate_policy Threads::Threads)
 install(TARGETS osperate-supervisor DESTINATION sbin)
 
 option(OSPERATE_TESTS "Build the tests" ON)

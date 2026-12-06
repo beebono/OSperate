@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // OSperate - osperate-supervisor: runs DSperate, and again, under BusyBox
 // init. What it does on each exit is docs/contract.md.
+#include "pad.h"
 #include "policy.h"
 
 #include <cerrno>
@@ -36,6 +37,7 @@ struct Options {
   std::string poweroff = "poweroff", reboot = "reboot";
   std::string suspend;                          // empty: sync, then sleep_state into /sys/power/state
   std::string sleep_state = "mem";              // mem (the device's mem_sleep, deep or s2idle) | freeze (s2idle)
+  bool pad = false;                             // --pad: the RG DS+'s controls as one gamepad (pad.h)
   std::vector<std::string> command;             // the default command, after --
 };
 
@@ -208,6 +210,7 @@ const char* kUsage =
     "  --log FILE       DSperate's output, appended (rotated past 1 MiB; default: ours)\n"
     "  --poweroff CMD   run to power off (default poweroff)\n"
     "  --reboot CMD     run to reboot (default reboot)\n"
+    "  --pad            the RG DS+'s buttons, stick and home key as one gamepad (uinput)\n"
     "  --suspend CMD    run to sleep, returning on wake; exit 3: the battery is low (default: sync, then the sleep state into /sys/power/state)\n"
     "  --sleep-state S  what goes into /sys/power/state: mem (default; deep or s2idle as mem_sleep says) or\n"
     "                   freeze (s2idle: shallower, but any wake source wakes it, such as a lid switch on a GPIO\n"
@@ -228,6 +231,7 @@ int main(int argc, char** argv) {
     else if (a == "--reboot") o.reboot = value();
     else if (a == "--suspend") o.suspend = value();
     else if (a == "--sleep-state") o.sleep_state = value();
+    else if (a == "--pad") o.pad = true;
     else if (a == "--help") { std::fputs(kUsage, stdout); return 0; }
     else { std::fprintf(stderr, "osperate: unknown option %s\n%s", a.c_str(), kUsage); return 2; }
   }
@@ -239,6 +243,11 @@ int main(int argc, char** argv) {
   sigaction(SIGTERM, &sa, nullptr);
   sigaction(SIGINT, &sa, nullptr);
   mkdir(o.run_dir.c_str(), 0755);
+  if (o.pad) {
+    std::string ignore, report;
+    if (osperate::pad_start(ignore, report)) setenv("SDL_GAMECONTROLLER_IGNORE_DEVICES", ignore.c_str(), 1);
+    say(o, "%s", report);
+  }
 
   Backoff backoff;
   std::vector<std::string> argv_next = o.command;
