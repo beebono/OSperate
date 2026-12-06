@@ -1,0 +1,28 @@
+#!/bin/sh
+# osperate-start: the card's folders and first settings, the environment DSperate
+# gets, and stepping aside for a card's own frontend.
+set -e
+fail() { echo "FAIL: $*"; exit 1; }
+S=buildroot/board/rgds-plus/rootfs/usr/sbin/osperate-start
+[ -x "$S" ] || fail "$S not executable"
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+mkdir -p "$T/card" "$T/run"; touch "$T/run/logo-done"
+# The card is not a mount point here, so the mount wait runs out (10 s); keep it short.
+sed 's/-lt 100/-lt 1/' "$S" > "$T/start"
+out=$(DSOS_DRY=1 DSOS_CARD="$T/card" DSOS_RUN="$T/run" sh "$T/start")
+for d in BIOS Roms Saves States dsOS/dsperate; do [ -d "$T/card/$d" ] || fail "no $d/"; done
+I=$T/card/dsOS/dsperate/dsperate.ini
+grep -qx "games = $T/card/Roms" "$I" || fail "games path: $(cat "$I")"
+grep -qx "saves = $T/card/Saves" "$I" || fail "saves path"
+grep -qx "states = $T/card/States" "$I" || fail "states path"
+grep -qx "bios9 = $T/card/BIOS/bios9.bin" "$I" || fail "bios9 path"
+echo "$out" | grep -q -- '--suspend /usr/libexec/dsos/sleep' || fail "suspend hook: $out"
+echo "$out" | grep -q -- "--log $T/card/dsOS/dsperate/dsperate.log" || fail "log path: $out"
+echo "$out" | grep -q -- '-- /usr/bin/dsperate --fullscreen --dual-window' || fail "command: $out"
+echo '[video]' > "$I"
+DSOS_DRY=1 DSOS_CARD="$T/card" DSOS_RUN="$T/run" sh "$T/start" > /dev/null
+grep -qx '\[video\]' "$I" || fail "a kept settings file was overwritten"
+mkdir -p "$T/card/System"; touch "$T/card/System/launch_frontend.sh"
+[ "$(DSOS_DRY=1 DSOS_CARD="$T/card" DSOS_RUN="$T/run" sh "$T/start")" = idle ] || fail "runs beside the card's frontend"
+grep -q '^::respawn:/usr/sbin/osperate-start$' buildroot/board/rgds-plus/rootfs/etc/inittab || fail "not in inittab"
+echo "PASS osperate-start"

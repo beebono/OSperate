@@ -1,0 +1,6 @@
+config BR2_PACKAGE_OSPERATE_SUPERVISOR
+	bool "osperate-supervisor"
+	depends on BR2_INSTALL_LIBSTDCPP
+	help
+	  Starts DSperate, restarts it when it asks, and powers off,
+	  reboots and suspends for it (docs/05-supervisor-contract.md).

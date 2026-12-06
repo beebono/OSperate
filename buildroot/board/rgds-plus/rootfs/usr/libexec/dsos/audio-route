@@ -21,5 +21,41 @@ ctl.!default {
 	type hw
 	card $card
 }
+
+# DSperate's own (its audio.jack): it moves between these as the jack tells it.
+pcm.speaker {
+	type plug
+	slave.pcm "hw:CARD=aw88166,DEV=0"
+}
+
+# The codec reaches the headphones through its Playback Mux: set it each time
+# the PCM opens.
+pcm.headphones {
+	type plug
+	slave.pcm {
+		type hooks
+		slave.pcm "hw:CARD=rk817hp,DEV=0"
+		hooks.0 {
+			type ctl_elems
+			hook_args [
+				{
+					name "Playback Mux"
+					preserve true
+					lock true
+					value HP
+				}
+				{
+					name "Master Playback Volume"
+					value [ 255 255 ]
+				}
+			]
+		}
+	}
+}
+
+pcm.mic {
+	type plug
+	slave.pcm "hw:CARD=rk817hp,DEV=0"
+}
 CONF
 mv "$RUN/asound.conf.new" "$RUN/asound.conf"

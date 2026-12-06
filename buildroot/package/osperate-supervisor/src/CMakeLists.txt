@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.16)
+project(osperate CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+add_compile_options(-Wall -Wextra)
+
+add_library(osperate_policy STATIC supervisor/policy.cpp)
+target_include_directories(osperate_policy PUBLIC supervisor)
+
+add_executable(osperate-supervisor supervisor/main.cpp)
+target_link_libraries(osperate-supervisor PRIVATE osperate_policy)
+install(TARGETS osperate-supervisor DESTINATION sbin)
+
+option(OSPERATE_TESTS "Build the tests" ON)
+if(OSPERATE_TESTS)
+  enable_testing()
+  add_executable(test_policy tests/policy_test.cpp)
+  target_link_libraries(test_policy PRIVATE osperate_policy)
+  add_test(NAME policy COMMAND test_policy)
+  add_test(NAME supervisor COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/supervisor_test.sh $<TARGET_FILE:osperate-supervisor>)
+  add_test(NAME suspend COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/suspend_test.sh $<TARGET_FILE:osperate-supervisor>)
+endif()

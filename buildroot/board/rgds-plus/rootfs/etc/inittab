@@ -1,3 +1,5 @@
 ::sysinit:/etc/init.d/rcS
+# DSperate, under osperate-supervisor, for as long as the handheld is on.
+::respawn:/usr/sbin/osperate-start
 ttyS2::respawn:-/bin/sh
 ::shutdown:/bin/umount -a -r

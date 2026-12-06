@@ -1,0 +1,136 @@
+# The supervisor and DSperate
+
+OSperate runs DSperate as the handheld's only frontend. BusyBox init stays
+PID 1; an inittab `::respawn:` entry runs `osperate-supervisor`, which starts
+DSperate, waits for it, and decides what runs next from how it exited.
+
+The split:
+
+- **DSperate** does everything that has to save first: POWER OFF, POWER
+  CYCLE, SWAP TO DS / DSi, and starting a game picked from the list. It
+  flushes saves, writes what should run next, and exits with a code that
+  says what it wants.
+- **The supervisor** does what DSperate cannot do for itself: start it
+  again in a fresh process, recover from a crash, and power off or reboot.
+
+## Contract version 1
+
+### What the supervisor passes in
+
+| Variable | Value |
+|---|---|
+| `OSPERATE` | `1`, the contract version |
+| `OSPERATE_RUN` | a writable directory (normally `/run/osperate`) for the handoff file |
+| `OSPERATE_CONTROL` | the file descriptor of DSperate's end of the control socket (below); unset if none could be made |
+
+DSperate uses the exit codes below only when both are set. Without them it
+behaves as it does anywhere else: its menu rows restart it in place
+(`execv`), and QUIT quits.
+
+### Exit codes
+
+| Code | Name | The supervisor then |
+|---|---|---|
+| 70 | `POWER_OFF` | powers the handheld off |
+| 71 | `REBOOT` | reboots it |
+| 72 | `RELAUNCH` | starts DSperate with the arguments in `$OSPERATE_RUN/next`, or the default command if that file is missing or empty |
+| anything else | | treats it as a failure: logs it and starts the default command (the firmware), backing off if it keeps failing |
+
+Any other exit, including 0, a nonzero code or a signal, means DSperate
+stopped on its own. The supervisor never shuts the handheld down for it.
+
+### `$OSPERATE_RUN/next`
+
+One argument per line, UTF-8, `\n`-separated, without `argv[0]`: the
+supervisor runs its own DSperate binary with them. DSperate writes it to a
+temporary name and renames it into place before exiting with 72. The
+supervisor deletes it before every start, so a stale file never applies to
+the next exit.
+
+### The control socket
+
+`OSPERATE_CONTROL` is DSperate's end of an `AF_UNIX` `SOCK_SEQPACKET`
+socket pair, made fresh for every run. DSperate sends one request as one
+packet and waits for the one-packet reply. The supervisor answers any other
+request with `unknown`.
+
+| Request | What the supervisor does | Reply |
+|---|---|---|
+| `suspend` | `sync`, then the sleep state into `/sys/power/state` (`--sleep-state`: `mem` by default, `freeze` for s2idle), which returns once the handheld wakes | `resumed`, or `failed` if it could not suspend |
+
+The supervisor only carries out the suspend. When to suspend is DSperate's
+decision, because only DSperate can see the console. The sequence:
+
+1. **The trigger.** The lid closes (the hall sensor), or the power key gets
+   a short press. A press closes the console's lid without the real one.
+2. **The guest gets its lid closed.** It plays its lid sound and goes to
+   sleep (the ARM7's sleep halt).
+3. **The wait.** DSperate waits until the guest is asleep, then another
+   200 ms for the queued audio to drain. A game that never sleeps on a
+   closed lid gets 3 seconds.
+4. **The request.** It sends `suspend`, then waits for the reply.
+5. **On waking,** DSperate resyncs the console's clock and reopens the lid
+   it closed for a power-key press. With the hall sensor, the real lid
+   decides: if it is still shut, the handheld goes back to sleep. Power-key
+   events right after waking are ignored until the key is released, so the
+   press that woke the handheld does not put it back to sleep.
+
+Holding the power key for 2 seconds is POWER OFF (exit 70). The kernel's
+wake sources (the hall sensor, the power key) are the OS image's to set up.
+
+On the RG DS Plus (RK3566), deep sleep (`mem` with `mem_sleep` = `deep`)
+wakes on the lid only if the lid pin has no hardware debounce. gpio-keys
+turns it on by default (5 ms). The GPIO0 debounce clock runs off the 24 MHz
+oscillator, which deep sleep stops, so the debounced input freezes and the
+lid opening never reaches the wake logic. The power key wakes it regardless,
+through the PMIC's level interrupt. The image's device tree sets
+`debounce-interval = <0>;` on `gpio-keys-hall/lid-switch`. A hall sensor's
+output is clean. Without that, use `--sleep-state freeze`.
+
+### What DSperate does under the supervisor
+
+- **QUIT** reads **POWER OFF** and exits with 70.
+- **POWER CYCLE**, **SWAP TO DS / DSi**, a game picked from the no-dumps
+  game list, and **RESET** of a game picked from the firmware's list write
+  `next` and exit with 72.
+- **The guest powering off** (the DSi Menu's power-off, the DS power line)
+  exits with 70.
+- **A DSiWare title that exits** (the DSi soft reset that would otherwise
+  quit) goes back to the menu the session started from, with 72.
+
+`loader.console` (`off | ds | dsi`) is separate: it decides whether POWER
+CYCLE and SWAP are offered and which menu a start with no game named
+boots. OSperate's config sets it to `ds` or `dsi`.
+
+### What the supervisor does
+
+```
+osperate-supervisor [options] -- /usr/bin/dsperate ARGS...
+```
+
+- **The default command** after `--` is what runs at boot and after a
+  failure. OSperate's is `dsperate --fullscreen --dual-window --config ...`,
+  which boots the menu `loader.console` names.
+- **Before each start:** it deletes `next` and rotates the log once the log
+  passes 1 MiB, keeping one old copy. Then it starts DSperate with the two
+  variables set, its output appended to the log.
+- **Failures:** three failed runs in a row that each lasted under 30
+  seconds start a backoff, from 2 seconds doubling to 30. The waits don't
+  count as run time, so a crash loop stays slowed. A run of a minute or more
+  clears it, and so does a failure after a long run.
+- **SIGTERM / SIGINT** (init shutting down): it passes the signal on to
+  DSperate, waits up to 10 seconds for it to save and exit, and then exits
+  itself without powering off. The shutdown is init's.
+- **Power off and reboot:** these run `poweroff` and `reboot` (BusyBox),
+  which `--poweroff CMD` and `--reboot CMD` override (tests use this).
+
+## Sound
+
+The image's ALSA configuration defines two PCMs, `speaker` and
+`headphones`. Under the supervisor (`audio.jack = auto`), DSperate opens
+whichever matches the headphone jack: the sound card's
+`SW_HEADPHONE_INSERT` switch, ignoring any on a game pad. When the plug has
+been still for 250 ms, DSperate reopens its output on the other PCM. On the
+RG DS Plus these are two separate sound cards, so the program that holds the
+stream has to move it; no sound server runs to do that. The volume is
+DSperate's own, in software, and the image leaves the codec's mixer at full.

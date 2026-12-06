@@ -1,0 +1,27 @@
+config BR2_PACKAGE_DSPERATE
+	bool "dsperate"
+	depends on BR2_INSTALL_LIBSTDCPP
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	select BR2_PACKAGE_SDL2
+	help
+	  The Nintendo DS/DSi emulator OSperate runs as its frontend.
+
+if BR2_PACKAGE_DSPERATE
+
+config BR2_PACKAGE_DSPERATE_SRCDIR
+	string "DSperate source directory"
+	default "$(BR2_EXTERNAL_DSOS_PATH)/../../DSperate"
+	help
+	  Where DSperate's sources are: by default the DSperate checkout
+	  beside this tree, built as it is in the working tree.
+
+config BR2_PACKAGE_DSPERATE_PGO
+	bool "profile-guided build"
+	default y
+	help
+	  Builds with DSperate's committed PGO profile for this
+	  compiler (pgo/aarch64-gcc<version>), which
+	  tools/pgo-refresh.sh makes. The configure fails if the
+	  profile is missing or was made for other flags.
+
+endif

@@ -1,0 +1,63 @@
+#!/bin/sh
+# What init keeps running: osperate-supervisor, and DSperate under it
+# (docs/05-supervisor-contract.md).
+#
+# The card (/mnt/sdcard, FAT32): the BIOS dumps in BIOS/, the games in Roms/, their
+# battery saves in Saves/ and save states in States/, and DSperate's settings and
+# log in dsOS/dsperate/.
+C=${DSOS_CARD:-/mnt/sdcard}
+D=$C/dsOS/dsperate
+RUN=${DSOS_RUN:-/run/dsos}
+
+# A card with dsOS's own frontend hook (System/launch_frontend.sh, started by rcS)
+# runs that instead: stay out of its way, without init respawning this.
+if [ -f "$C/System/launch_frontend.sh" ]; then
+    [ -n "$DSOS_DRY" ] && { echo idle; exit 0; }
+    exec sleep 2147483647
+fi
+
+# rcS mounts the card; the boot logo holds the panels until it has played.
+n=0
+while ! mountpoint -q "$C" && [ $n -lt 100 ]; do sleep 0.1; n=$((n + 1)); done
+n=0
+while [ ! -e "$RUN/logo-done" ] && [ ! -e "$RUN/panels-failed" ] && [ $n -lt 100 ]; do
+    sleep 0.1
+    n=$((n + 1))
+done
+
+mkdir -p "$C/BIOS" "$C/Roms" "$C/Saves" "$C/States" "$D"
+# A first boot's settings: where the dumps and the games are. DSperate keeps the
+# rest of the file up to date as settings change.
+if [ ! -f "$D/dsperate.ini" ]; then
+    cat > "$D/dsperate.ini" <<EOF
+[paths]
+bios9 = $C/BIOS/bios9.bin
+bios7 = $C/BIOS/bios7.bin
+firmware = $C/BIOS/firmware.bin
+bios9i = $C/BIOS/dsi_bios9.bin
+bios7i = $C/BIOS/dsi_bios7.bin
+dsi_firmware = $C/BIOS/dsi_firmware.bin
+dsi_nand = $C/BIOS/dsi_nand.bin
+games = $C/Roms
+saves = $C/Saves
+states = $C/States
+EOF
+fi
+
+export HOME="$D"
+export XDG_CONFIG_HOME="$C/dsOS"
+export XDG_CACHE_HOME="$D/cache"
+export IS_DSOS=1
+export DSOS_SLEEP=/usr/libexec/dsos/sleep
+export SDL_VIDEODRIVER=kmsdrm
+export SDL_AUDIODRIVER=alsa
+# dsOS's sound configuration, written by audio-route: "default" follows the
+# headphone jack, and DSperate's own "speaker" and "headphones" are there too.
+export ALSA_CONFIG_PATH=/usr/share/alsa/alsa.conf:$RUN/asound.conf
+
+if [ -n "$DSOS_DRY" ]; then exec echo /usr/sbin/osperate-supervisor --run-dir /run/osperate --suspend "$DSOS_SLEEP" --log "$D/dsperate.log" -- /usr/bin/dsperate --fullscreen --dual-window; fi
+exec /usr/sbin/osperate-supervisor \
+    --run-dir /run/osperate \
+    --suspend "$DSOS_SLEEP" \
+    --log "$D/dsperate.log" \
+    -- /usr/bin/dsperate --fullscreen --dual-window
