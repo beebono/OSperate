@@ -1,7 +1,8 @@
 #!/bin/sh
 set -e
 fail() { echo "FAIL: $*"; exit 1; }
-C=/output/rgds-plus/build/linux-custom/.config
+O=${O:-$([ -d /output/rgds-plus ] && echo /output/rgds-plus || echo output/rgds-plus)}
+C=$(ls -d "$O"/build/linux-custom/.config "$O"/build/linux-[0-9]*/.config 2>/dev/null | head -n 1)
 [ -f "$C" ] || fail "no kernel .config at $C"
 for l in 'CONFIG_LOCALVERSION="-dsos"' 'CONFIG_INITRAMFS_SOURCE=""' CONFIG_SQUASHFS_LZ4=y \
     CONFIG_TOUCHSCREEN_GOODIX=y CONFIG_DRM_MIPI_DSI=y '# CONFIG_DRM_PANFROST is not set' \
@@ -26,10 +27,10 @@ done
 grep -E '^CONFIG_|^# CONFIG_.* is not set' buildroot/board/rgds-plus/linux.fragment | while IFS= read -r l; do
     grep -qxF "$l" "$C" || { echo "dropped: $l"; exit 1; }
 done || fail "linux.fragment has options the kernel dropped"
-[ -f /output/rgds-plus/images/rk3568-anbernic-rg-ds-plus.dtb ] || fail "no DTB"
-/output/rgds-plus/host/bin/dtc -I dtb -O dts /output/rgds-plus/images/rk3568-anbernic-rg-ds-plus.dtb 2>/dev/null | \
+[ -f $O/images/rk3568-anbernic-rg-ds-plus.dtb ] || fail "no DTB"
+$O/host/bin/dtc -I dtb -O dts $O/images/rk3568-anbernic-rg-ds-plus.dtb 2>/dev/null | \
     sed -n '/mmc@fe2b0000 {/,/};/p' | grep -q 'rockchip,desired-num-phases = <0x5a>' || fail "SD tuning phases not 90"
-D=$(/output/rgds-plus/host/bin/dtc -I dtb -O dts /output/rgds-plus/images/rk3568-anbernic-rg-ds-plus.dtb 2>/dev/null)
+D=$($O/host/bin/dtc -I dtb -O dts $O/images/rk3568-anbernic-rg-ds-plus.dtb 2>/dev/null)
 [ "$(echo "$D" | grep -o 'I seq=1100 wait=120' | wc -l)" -eq 2 ] || fail "panel sleep-out wait not 120 on both panels"
 [ "$(echo "$D" | grep -o 'I seq=2900 wait=20' | wc -l)" -eq 2 ] || fail "panel display-on wait not 20 on both panels"
 ! echo "$D" | grep -q 'wait=255' || fail "a 255 ms panel wait remains"
