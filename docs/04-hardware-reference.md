@@ -29,37 +29,34 @@ that.
 
 ## GPU
 
-Mali-G52 r1 through Mesa 25.0.7 Panfrost: EGL 1.5 on GBM, OpenGL ES 3.1. The
-`panfrost` module is loaded in the background at boot. kmscube renders locked to
-the panel. Set `MESA_SHADER_CACHE_DIR` to a writable
-directory on the card: the root filesystem is read-only and the default cache
-location fails.
+Mali-G52 r1 through Arm's libmali (g29p1, as ROCKNIX ships it) on the `mali_kbase`
+kernel driver: EGL on GBM, OpenGL ES 3.2 and Vulkan 1.1 (the Vulkan loader finds
+libmali's ICD). `mali_kbase` is loaded in the background at boot. Panfrost is not
+built: DSperate's Vulkan raster and present run several times faster on libmali
+than on PanVK.
 
 ## Input
 
-All button and stick events come from `retrogame_joypad`. Read it without
-`EVIOCGRAB`: the OS may read the same devices for the lid and power key.
+The device tree is ROCKNIX's: the buttons are `gpio-keys`, the stick the mainline
+`adc-joystick`. Find devices by name; the names below are the device tree's nodes
+and are still to be confirmed on the device. Read them without `EVIOCGRAB`: the OS
+may read the same devices for the lid and power key.
 
 | Control | Device | Event |
 | --- | --- | --- |
-| A, B, X, Y | `retrogame_joypad` | `BTN_EAST`, `BTN_SOUTH`, `BTN_NORTH`, `BTN_WEST` |
-| D-pad | `retrogame_joypad` | `BTN_DPAD_UP`, `BTN_DPAD_DOWN`, `BTN_DPAD_LEFT`, `BTN_DPAD_RIGHT` |
-| L1, R1, L2, R2 | `retrogame_joypad` | `BTN_TL`, `BTN_TR`, `BTN_TL2`, `BTN_TR2` |
-| Start, Select | `retrogame_joypad` | `BTN_START`, `BTN_SELECT` |
-| Anbernic logo key (F in BananaOS) | `retrogame_joypad` | `BTN_MODE` |
-| Back | `adc-keys-back` | `BTN_Z` |
-| Stick | `retrogame_joypad` | `ABS_X`, `ABS_Y`, -1800 to 1800; up and left are negative |
-| Stick press | `retrogame_joypad` | `BTN_THUMBL` |
+| A, B, X, Y | `gpio-keys-control` | `BTN_EAST`, `BTN_SOUTH`, `BTN_NORTH`, `BTN_WEST` |
+| D-pad | `gpio-keys-control` | `BTN_DPAD_UP`, `BTN_DPAD_DOWN`, `BTN_DPAD_LEFT`, `BTN_DPAD_RIGHT` |
+| L1, R1, L2, R2 | `gpio-keys-control` | `BTN_TL`, `BTN_TR`, `BTN_TL2`, `BTN_TR2` |
+| Start, Select | `gpio-keys-control` | `BTN_START`, `BTN_SELECT` |
+| Anbernic logo key | `gpio-keys-control` | `BTN_MODE` |
+| Stick presses | `gpio-keys-control` | `BTN_THUMBL`, `BTN_THUMBR` |
+| Back | `adc-keys-home` | `BTN_BACK` |
+| Play | `adc-keys-play` | `KEY_PLAYPAUSE` |
+| Stick | `adc-joystick` | `ABS_X`, `ABS_Y`, ADC range 98 to 856 |
 | Volume up, down | `gpio-keys-volume` | `KEY_VOLUMEUP`, `KEY_VOLUMEDOWN` |
 | Lid | `gpio-keys-hall` | `SW_LID`, 1 closed, 0 open |
 | Power key | `rk805 pwrkey` | `KEY_POWER` |
 | Headphone jack | `rk817_hp Headphones` | `SW_HEADPHONE_INSERT`, 1 in |
-
-The F and Back names come from BananaOS (`bananad.c`, `docs/EMULATORS.md`).
-
-`retrogame_joypad` also reports `ABS_RX` and `ABS_RY` for a second stick the RG
-DS+ does not have. They read noise, about 4000 events in a minute, each axis stuck
-on half its range. Ignore them.
 
 ### Touch
 

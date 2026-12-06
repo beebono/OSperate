@@ -7,6 +7,8 @@ BR2_TOOLCHAIN_EXTERNAL_BOOTLIN=y
 BR2_TOOLCHAIN_EXTERNAL_BOOTLIN_AARCH64_GLIBC_BLEEDING_EDGE=y
 BR2_PER_PACKAGE_DIRECTORIES=y
 BR2_CCACHE=y
+# ROCKNIX's patches for libmali and mali_kbase, imported by tools/import-board.sh.
+BR2_GLOBAL_PATCH_DIR="$(BR2_EXTERNAL_DSOS_PATH)/board/rgds-plus/imported/package-patches"
 BR2_INIT_BUSYBOX=y
 BR2_TARGET_GENERIC_HOSTNAME="dsos"
 BR2_TARGET_GENERIC_ISSUE="dsOS"
@@ -65,7 +67,11 @@ BR2_PACKAGE_WPA_SUPPLICANT_NL80211=y
 BR2_PACKAGE_WPA_SUPPLICANT_AP_SUPPORT=y
 BR2_PACKAGE_WPA_SUPPLICANT_CLI=y
 BR2_PACKAGE_WPA_SUPPLICANT_CTRL_IFACE=y
-BR2_PACKAGE_MESA3D_PANFROST=y
+# The GPU through Arm's libmali (g29p1) on mali_kbase, as ROCKNIX ships it: DSperate's
+# Vulkan raster and present are made for it, and run several times faster than on
+# PanVK. Panfrost is off in the kernel; Mesa is not built.
+BR2_PACKAGE_LIBMALI=y
+BR2_PACKAGE_MALI_KBASE=y
 BR2_PACKAGE_VULKAN_LOADER=y
 BR2_PACKAGE_ALSA_UTILS=y
 BR2_PACKAGE_ALSA_UTILS_ALSACTL=y

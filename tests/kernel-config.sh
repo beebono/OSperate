@@ -4,7 +4,7 @@ fail() { echo "FAIL: $*"; exit 1; }
 C=/output/rgds-plus/build/linux-custom/.config
 [ -f "$C" ] || fail "no kernel .config at $C"
 for l in 'CONFIG_LOCALVERSION="-dsos"' 'CONFIG_INITRAMFS_SOURCE=""' CONFIG_SQUASHFS_LZ4=y \
-    CONFIG_TOUCHSCREEN_GOODIX=y CONFIG_DRM_MIPI_DSI=y CONFIG_DRM_PANFROST=m \
+    CONFIG_TOUCHSCREEN_GOODIX=y CONFIG_DRM_MIPI_DSI=y '# CONFIG_DRM_PANFROST is not set' \
     CONFIG_RTW88_8821CS=m '# CONFIG_VT is not set' '# CONFIG_DRM_FBDEV_EMULATION is not set'; do
     grep -qxF "$l" "$C" || fail "missing: $l"
 done

@@ -7,8 +7,8 @@ Every component shipped in a dsOS image, and every file under `/lib/firmware`.
 
 | Component | Version | License | Source |
 | --- | --- | --- | --- |
-| Linux | 7.2.7 | GPL-2.0 | https://github.com/gregkh/linux |
-| ROCKNIX and BananaOS board support | see `buildroot/board/rgds-plus/SOURCES.md` | GPL-2.0, device tree GPL-2.0+ OR MIT | https://github.com/JorreFog/BananaLinux, https://github.com/ROCKNIX/distribution |
+| Linux | 7.3.5 | GPL-2.0 | https://www.kernel.org |
+| ROCKNIX and BananaOS board support | see `buildroot/board/rgds-plus/SOURCES.md` | GPL-2.0, device tree GPL-2.0+ OR MIT | https://github.com/ROCKNIX/distribution, https://github.com/JorreFog/BananaLinux |
 | U-Boot | v2026.01 | GPL-2.0 | https://github.com/u-boot/u-boot |
 | RK3568 DDR init | `rk3568_ddr_1056MHz_v1.23.bin` | Rockchip binary license | https://github.com/rockchip-linux/rkbin |
 | RK3568 BL31 | `rk3568_bl31_v1.45.elf` | Rockchip binary license | https://github.com/rockchip-linux/rkbin |
@@ -17,7 +17,8 @@ Every component shipped in a dsOS image, and every file under `/lib/firmware`.
 | creack/pty (in ewdb) | v1.1.24 | MIT | https://github.com/creack/pty |
 | golang.org/x/sys (in ewdb) | v0.49.0 | BSD-3-Clause | https://cs.opensource.google/go/x/sys |
 | fastfetch | 2.70.0, with its bundled yyjson | MIT | https://github.com/fastfetch-cli/fastfetch |
-| Mesa (Panfrost, GBM, EGL, GLES) | 25.0.7, with the upstream `pan_cast_and_pack` fix; package recipe adapted from BananaOS (MIT) | MIT, SGI-B-2.0, Khronos | https://mesa3d.org |
+| libmali (Mali-G52 EGL, GLES, GBM, Vulkan) | g29p1, `4233031d818e97a19e8a9cdbbd5c15795ededd93`, with ROCKNIX's patches | proprietary (Rockchip/Arm end user licence, `END_USER_LICENCE_AGREEMENT.txt`) | https://github.com/JeffyCN/mirrors (libmali) |
+| mali_kbase (Mali Bifrost kernel driver) | ROCKNIX's tree, `39da994bb6fc8819e5e8c1873907dd21d17e53c1`, with ROCKNIX's patches | GPL-2.0 | https://github.com/rocknix/mali_kbase |
 | BlueZ | as pinned by Buildroot 2026.02.3 | GPL-2.0+, LGPL-2.1+ | https://www.bluez.org |
 | D-Bus | as pinned by Buildroot 2026.02.3 | AFL-2.1 or GPL-2.0+ | https://www.freedesktop.org/wiki/Software/dbus |
 | linux-firmware | as pinned by Buildroot 2026.02.3 | per file, see below | https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git |

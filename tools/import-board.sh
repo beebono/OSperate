@@ -6,6 +6,8 @@
 # the kernel patches the RG DS+ needs, in the order ROCKNIX applies them
 # (mainline, mainline-rockchip, 7.3, then the RK3566 device's). Patches for other
 # devices and for hardware the RG DS+ does not have are left out.
+# It also takes ROCKNIX's patches for libmali and mali_kbase (imported/package-patches,
+# Buildroot's global patch directory).
 # BananaLinux: U-Boot's patches, the rkbin BL31, and two kernel patches ROCKNIX
 # does not carry.
 set -e
@@ -48,6 +50,8 @@ BANANA_KEEP="
 RDTS=projects/ROCKNIX/devices/RK3566/linux/dts/rockchip
 RPANEL=projects/ROCKNIX/packages/linux-drivers/generic-dsi/sources/panel-generic-dsi.c
 RCONF=projects/ROCKNIX/devices/RK3566/linux/linux.aarch64.conf
+# ROCKNIX's patches for the GPU packages, by Buildroot package name.
+RPKG="libmali:projects/ROCKNIX/packages/graphics/libmali/patches/next mali-kbase:projects/ROCKNIX/devices/RK3566/patches/mali-bifrost"
 BSRC=buildroot/board/rgds
 
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -64,7 +68,8 @@ fetch() {   # dir repo commit paths...
     git -C "$W/$d" -c advice.detachedHead=false checkout -q FETCH_HEAD
 }
 fetch r "$ROCKNIX_REPO" "$ROCKNIX_COMMIT" "/$RP/" "/$DP/" "/$RDTS/rk3568-anbernic-rg-ds-plus.dts" \
-    "/$RDTS/rk3568-anbernic-rg-ds.dtsi" "/$RPANEL" "/$RCONF"
+    "/$RDTS/rk3568-anbernic-rg-ds.dtsi" "/$RPANEL" "/$RCONF" \
+    $(for p in $RPKG; do echo "/${p#*:}/"; done)
 fetch b "$BANANA_REPO" "$BANANA_COMMIT" "/$BSRC/"
 R=$W/r S=$W/b/$BSRC
 
@@ -81,6 +86,10 @@ done
 cp "$R/$RDTS/rk3568-anbernic-rg-ds-plus.dts" "$R/$RDTS/rk3568-anbernic-rg-ds.dtsi" "$B/imported/dts/"
 cp "$R/$RPANEL" "$B/imported/kernel/"
 cp "$R/$RCONF" "$B/imported/linux-rocknix.config"
+for p in $RPKG; do
+    mkdir -p "$B/imported/package-patches/${p%%:*}"
+    cp "$R/${p#*:}"/*.patch "$B/imported/package-patches/${p%%:*}/"
+done
 cp -R "$S/uboot-patches" "$B/imported/"
 cp "$S/rkbin/rk3568_bl31_v1.45.elf" "$S/rkbin/LICENSE" "$B/imported/rkbin/"
 (cd "$B" && find imported -type f | LC_ALL=C sort | xargs sha256sum > imported.sha256)

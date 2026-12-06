@@ -36,12 +36,9 @@ else
 FASTFETCH_CONF_OPTS += -DENABLE_DRM=OFF
 endif
 
-ifeq ($(BR2_PACKAGE_HAS_LIBEGL),y)
-FASTFETCH_DEPENDENCIES += libegl
-FASTFETCH_CONF_OPTS += -DENABLE_EGL=ON
-else
+# Its EGL probe includes GL/gl.h, desktop GL's header, which libmali does not
+# ship; the GPU line comes from DRM without it.
 FASTFETCH_CONF_OPTS += -DENABLE_EGL=OFF
-endif
 
 ifeq ($(BR2_PACKAGE_DBUS),y)
 FASTFETCH_DEPENDENCIES += dbus
