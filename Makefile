@@ -52,7 +52,11 @@ br-%:
 shell:
 	$(RUN) bash
 
+# Rewrite a card's system from this build, keeping its files: make update-card CARD=/dev/sdX
+update-card:
+	sudo tools/update-card.sh $(CARD) $(O)/images/dsos-rgds-plus.img
+
 test:
 	$(RUN) sh -c 'set -e; for t in $(or $(T),tests/*.sh); do echo "== $$t"; sh $$t; done'
 
-.PHONY: all docker configs image image-dev shell test
+.PHONY: all docker configs image image-dev shell test update-card

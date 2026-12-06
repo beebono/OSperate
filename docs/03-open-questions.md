@@ -11,6 +11,7 @@
 - Ship ROCKNIX's `aw88166_acf.bin` as BananaOS does.
 - Speed first for now (2026-11-06): falcon mode is allowed and automatic rollback is
   deferred; reflashing the card is the recovery until rollback is revisited.
+- OSperate (2026-12-06): cards are updated from the PC, keeping DSOS (see Updates).
 
 ## Open
 
@@ -113,21 +114,20 @@ Without U-Boot proper the DTB has no `serial-number`, so `dsos-serial` rebuilds
 U-Boot's serial from the OTP cpuid (16 bytes at 0x0a, CRC32 of the odd and even
 bytes) and adb reports the same serial as before.
 
-### A/B updates under falcon
+### Updates
 
-The A/B design does not hold yet:
+OSperate updates a card from the PC (owner, 2026-12-06): the RG DS+ boots only from
+the card, so a bad write is undone by writing again, and nothing on the device needs
+to update itself. `sudo tools/update-card.sh /dev/sdX [image]` writes what the image
+owns, the loader area (U-Boot, the falcon FIT and the boot flag sector, 32 KiB to
+32 MiB), the boot partition and slot_a's squashfs, then reads them back. It leaves the
+partition tables and DSOS alone, so the games, saves, BIOS dumps and dsOS/ settings
+stay, and it refuses a card whose boot, slot_a, slot_b and DSOS do not start where the
+image has them. `tests/update-card.sh` covers it.
 
-- The falcon FIT is the only thing that picks the root slot, and there is one
-  copy of it. An update must rewrite it after writing the inactive slot, and a power
-  loss during that write leaves a card that boots only with the lid closed.
-- `a/` and `b/` on the boot partition and extlinux's DEFAULT are read only on the
-  lid-closed path, so that path can boot a different slot or kernel from falcon.
-- Nothing counts boot attempts, so a slot that fails to come up is never rolled
-  back.
-
-A redesign needs two FITs (one per slot) with SPL choosing between them from a
-small record it can also mark as tried, and the lid-closed path following the same
-record. Deferred by the owner; reflashing is the recovery until then.
+slot_b and the boot partition's `b/` stay in the layout, unused: an A/B scheme under
+falcon would need two FITs and SPL choosing between them from a record, which the PC
+route does not need.
 
 ## Sleep
 
