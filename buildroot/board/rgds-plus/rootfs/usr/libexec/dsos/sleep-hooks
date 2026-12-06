@@ -9,8 +9,41 @@ run() {
     if [ -n "$DSOS_DRY" ]; then echo "$*"; [ "$1" != "$DSOS_DRY_FAIL" ]; else "$@"; fi
 }
 
+# Wi-Fi and Bluetooth back after a wake. The Wi-Fi driver's load and the wait for
+# wlan0 take seconds; the wake returns without them (post), so the frontend draws
+# again at once.
+radios_back() {
+    if [ -f "$RUN/wifi-unloaded" ]; then
+        run rm -f "$RUN/wifi-unloaded"
+        run modprobe rtw88_8821cs
+        if [ -f "$RUN/wifi-was-up" ]; then
+            run rm -f "$RUN/wifi-was-up"
+            if [ -f "$C/wifi.conf" ] && [ ! -f "$SW" ]; then
+                if [ -z "$DSOS_DRY" ]; then
+                    n=0
+                    while [ ! -e /sys/class/net/wlan0 ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+                fi
+                run /usr/libexec/dsos/wifi-conf "$C/wifi.conf" "$RUN/wpa_supplicant.conf" &&
+                    run wpa_supplicant -B -i wlan0 -c "$RUN/wpa_supplicant.conf" &&
+                    run udhcpc -b -i wlan0 -p /run/udhcpc.wlan0.pid -x hostname:dsos
+            fi
+        fi
+    fi
+    if [ -f "$RUN/bluetooth-was-up" ]; then
+        run rm -f "$RUN/bluetooth-was-up"
+        run /usr/libexec/dsos/bluetooth up
+    fi
+}
+
 case "$1" in
 pre)
+    # The last wake's radios first: a driver still loading is not unloaded under it.
+    if [ -f "$RUN/radios-back.pid" ]; then
+        p=$(cat "$RUN/radios-back.pid")
+        n=0
+        while kill -0 "$p" 2>/dev/null && [ $n -lt 100 ]; do sleep 0.1; n=$((n + 1)); done
+        rm -f "$RUN/radios-back.pid"
+    fi
     if [ -s "$UDC" ] && [ -n "$(cat "$UDC")" ]; then
         cat "$UDC" > "$RUN/udc"
         echo "" > "$UDC"
@@ -29,29 +62,15 @@ pre)
     fi
     ;;
 post)
-    if [ -f "$RUN/wifi-unloaded" ]; then
-        run rm -f "$RUN/wifi-unloaded"
-        run modprobe rtw88_8821cs
-        if [ -f "$RUN/wifi-was-up" ]; then
-            run rm -f "$RUN/wifi-was-up"
-            if [ -f "$C/wifi.conf" ] && [ ! -f "$SW" ]; then
-                if [ -z "$DSOS_DRY" ]; then
-                    n=0
-                    while [ ! -e /sys/class/net/wlan0 ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
-                fi
-                run /usr/libexec/dsos/wifi-conf "$C/wifi.conf" "$RUN/wpa_supplicant.conf" &&
-                    run wpa_supplicant -B -i wlan0 -c "$RUN/wpa_supplicant.conf" &&
-                    run udhcpc -b -i wlan0 -p /run/udhcpc.wlan0.pid -x hostname:dsos
-            fi
-        fi
-    fi
     if [ -f "$RUN/udc" ]; then
         cat "$RUN/udc" > "$UDC"
         rm -f "$RUN/udc"
     fi
-    if [ -f "$RUN/bluetooth-was-up" ]; then
-        run rm -f "$RUN/bluetooth-was-up"
-        run /usr/libexec/dsos/bluetooth up
+    if [ -n "$DSOS_DRY" ]; then
+        radios_back
+    else
+        radios_back < /dev/null > /dev/null 2>&1 &
+        echo $! > "$RUN/radios-back.pid"
     fi
     ;;
 esac
