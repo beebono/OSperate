@@ -24,5 +24,6 @@ DSOS_DRY=1 DSOS_CARD="$T/card" DSOS_RUN="$T/run" sh "$T/start" > /dev/null
 grep -qx '\[video\]' "$I" || fail "a kept settings file was overwritten"
 mkdir -p "$T/card/System"; touch "$T/card/System/launch_frontend.sh"
 [ "$(DSOS_DRY=1 DSOS_CARD="$T/card" DSOS_RUN="$T/run" sh "$T/start")" = idle ] || fail "runs beside the card's frontend"
+grep -q "udevadm settle" "$S" || fail "DSperate does not wait for udev"
 grep -q '^::respawn:/usr/sbin/osperate-start$' buildroot/board/rgds-plus/rootfs/etc/inittab || fail "not in inittab"
 echo "PASS osperate-start"

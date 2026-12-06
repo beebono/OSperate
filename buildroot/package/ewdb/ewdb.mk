@@ -1,6 +1,6 @@
-EWDB_VERSION = 1
-EWDB_SITE = /ewdb
-EWDB_SITE_METHOD = local
+EWDB_VERSION = d093294b176ad017a7ba5c80c083cffb27cb39b9
+EWDB_SITE = https://github.com/BrandonKowalski/ewdb
+EWDB_SITE_METHOD = git
 EWDB_GOMOD = ewdb
 EWDB_BUILD_TARGETS = cmd/ewdbd
 EWDB_GO_ENV = CGO_ENABLED=0

@@ -13,11 +13,12 @@ Every component shipped in a dsOS image, and every file under `/lib/firmware`.
 | RK3568 DDR init | `rk3568_ddr_1056MHz_v1.23.bin` | Rockchip binary license | https://github.com/rockchip-linux/rkbin |
 | RK3568 BL31 | `rk3568_bl31_v1.45.elf` | Rockchip binary license | https://github.com/rockchip-linux/rkbin |
 | Buildroot packages | Buildroot 2026.02.3 | per package, see the build's `legal-info` | https://buildroot.org |
-| ewdb (ewdbd and device tools) | 1 | Apache-2.0 | the sibling ewdb repository |
+| ewdb (ewdbd and device tools) | d093294b | Apache-2.0 | https://github.com/BrandonKowalski/ewdb |
 | creack/pty (in ewdb) | v1.1.24 | MIT | https://github.com/creack/pty |
 | golang.org/x/sys (in ewdb) | v0.49.0 | BSD-3-Clause | https://cs.opensource.google/go/x/sys |
 | DSperate | the checkout beside this tree | GPL-3.0-or-later | https://github.com/beebono/DSperate |
 | osperate-supervisor | in this tree (`buildroot/package/osperate-supervisor`) | GPL-3.0-or-later | this repository |
+| eudev | 3.2.14 | GPL-2.0-or-later, libudev LGPL-2.1-or-later | https://github.com/eudev-project/eudev |
 | SDL2 | as pinned by Buildroot 2026.02.3 | Zlib | https://libsdl.org |
 | fastfetch | 2.70.0, with its bundled yyjson | MIT | https://github.com/fastfetch-cli/fastfetch |
 | libmali (Mali-G52 EGL, GLES, GBM, Vulkan) | g29p1, `4233031d818e97a19e8a9cdbbd5c15795ededd93`, with ROCKNIX's patches | proprietary (Rockchip/Arm end user licence, `END_USER_LICENCE_AGREEMENT.txt`) | https://github.com/JeffyCN/mirrors (libmali) |

@@ -81,4 +81,7 @@ grep -q '/usr/libexec/dsos/bluetooth up &$' "$T/plan" || fail "bluetooth not sta
 [ "$(line 'dsos-panels &')" -lt "$(line 'bluetooth up')" ] || fail "bluetooth before panels"
 grep -q '/usr/libexec/dsos/frontend &$' "$T/plan" || fail "frontend not launched when the card has one"
 [ "$(line 'dsos-panels &')" -lt "$(line 'libexec/dsos/frontend')" ] || fail "frontend launched before the panels"
+grep -q '^udevd --daemon$' "$T/plan" || fail "no udevd: SDL finds no buttons or touchscreen"
+grep -q '^udevadm trigger --action=add --subsystem-match=input &$' "$T/plan" || fail "udev not told about the input devices, or not in the background"
+[ "$(line 'dsos-panels &')" -lt "$(line 'udevd --daemon')" ] || fail "udevd before the panels"
 echo "PASS rcs-dry"

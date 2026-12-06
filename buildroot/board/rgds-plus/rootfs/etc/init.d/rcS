@@ -94,6 +94,11 @@ if [ -n "$DSOS_DRY" ]; then echo "/usr/libexec/dsos/bootflag clear &"; else /usr
 run /usr/libexec/dsos/audio-route speaker
 if [ -n "$DSOS_DRY" ]; then echo "dsos-panels &"; else panels & fi
 if [ -n "$DSOS_DRY" ]; then echo "modprobe mali_kbase &"; else modprobe mali_kbase & fi
+# udev, for SDL to find the input devices: they are described in the background,
+# and osperate-start waits for that before DSperate starts.
+run udevd --daemon
+if [ -n "$DSOS_DRY" ]; then echo "udevadm trigger --action=add --subsystem-match=input &"; else
+    udevadm trigger --action=add --subsystem-match=input & fi
 run syslogd -O /var/log/messages -s 1024 -b 1
 run klogd
 run /usr/libexec/dsos/grow

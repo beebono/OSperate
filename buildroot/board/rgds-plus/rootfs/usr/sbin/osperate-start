@@ -25,6 +25,8 @@ while [ ! -e "$RUN/logo-done" ] && [ ! -e "$RUN/panels-failed" ] && [ $n -lt 100
     n=$((n + 1))
 done
 
+# SDL finds the buttons and the touchscreen through udev, once rcS's pass is done.
+[ -n "$DSOS_DRY" ] || udevadm settle --timeout=5
 mkdir -p "$C/BIOS" "$C/Roms" "$C/Saves" "$C/States" "$D"
 # A first boot's settings: where the dumps and the games are. DSperate keeps the
 # rest of the file up to date as settings change.

@@ -3,6 +3,11 @@ set -e
 T=$1
 V=$(cat "$BR2_EXTERNAL_DSOS_PATH/../VERSION")
 rm -f "$T"/etc/init.d/S[0-9]*
+# rcS loads the modules dsOS wants, when it wants them; udev only describes devices.
+rm -f "$T"/lib/udev/rules.d/80-drivers.rules
+# The hardware database is not built (SDL needs only the input types udev works out);
+# its sources would still be installed.
+rm -rf "$T"/etc/udev/hwdb.d
 mkdir -p "$T/mnt/sdcard" "$T/run" "$T/root"
 chmod 700 "$T/root"
 printf 'BASEOS_TARGET=rgdsplus\nBASEOS_MODEL="Anbernic RG DS+"\nBASEOS_VERSION=%s\nBASEOS_PLATFORM=rk3568\nBASEOS_PANEL_ROTATION_CCW=0\n' \

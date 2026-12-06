@@ -3,14 +3,13 @@ IMAGE = dsos-builder
 BOARD = rgds-plus
 TTY := $(shell [ -t 0 ] && echo -it)
 VOLUMES = -v dsos-buildroot:/buildroot -v dsos-output:/output -v dsos-dl:/dl -v dsos-ccache:/ccache
-RUN = docker run --rm $(TTY) --platform linux/arm64 -v $(CURDIR):/src -v $(CURDIR)/out:/out -v $(EWDB):/ewdb $(VOLUMES) $(IMAGE)
+RUN = docker run --rm $(TTY) --platform linux/arm64 -v $(CURDIR):/src -v $(CURDIR)/out:/out $(VOLUMES) $(IMAGE)
 BR = make -j$$(nproc) -C /buildroot O=/output/$(BOARD) BR2_EXTERNAL=/src/buildroot
 FETCH = test -f /buildroot/Makefile || git clone -q --depth 1 --branch $(BUILDROOT_VERSION) https://github.com/buildroot/buildroot /buildroot
 DEFCONFIG = $(BR) dsos_rgds_plus_defconfig
 DEV = /output/$(BOARD)-dev
 BRDEV = make -j$$(nproc) -C /buildroot O=$(DEV) BR2_EXTERNAL=/src/buildroot
 DEVCONFIG = mkdir -p $(DEV) && cat buildroot/configs/dsos_rgds_plus_defconfig buildroot/configs/dev.fragment > $(DEV)/dsos.defconfig && $(BRDEV) defconfig BR2_DEFCONFIG=$(DEV)/dsos.defconfig
-EWDB ?= $(abspath $(CURDIR)/../ewdb)
 EXPORTS = dsos-$(BOARD).img.gz Image rk3568-anbernic-rg-ds-plus.dtb u-boot-rockchip.bin rootfs.squashfs
 
 # Native build, the default: Buildroot (ext/buildroot, a submodule) cross-compiles
