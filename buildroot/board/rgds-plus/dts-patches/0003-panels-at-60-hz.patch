@@ -1,6 +1,6 @@
 --- a/rk3568-anbernic-rg-ds-plus.dts
 +++ b/rk3568-anbernic-rg-ds-plus.dts
-@@ -514,7 +514,7 @@
+@@ -362,7 +362,7 @@
  		panel_description =
  			"G size=87,66 delays=10,10,10,10,20 format=rgb888 lanes=2 flags=0xe03",
  
@@ -9,7 +9,7 @@
  
  			"I seq=3000",
  			"I seq=f749610200",
-@@ -594,7 +594,7 @@
+@@ -442,7 +442,7 @@
  		panel_description =
  			"G size=87,66 delays=10,10,10,10,20 format=rgb888 lanes=2 flags=0xe03",
  

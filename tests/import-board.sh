@@ -10,9 +10,9 @@ B="$T/buildroot/board/rgds-plus"
 [ -f "$B/imported.sha256" ] || fail "no imported.sha256"
 (cd "$B" && sha256sum -c --quiet imported.sha256) || fail "hashes do not match"
 n=$(ls "$B/imported/linux-patches" | wc -l)
-[ "$n" -eq 21 ] || fail "expected 21 kernel patches, got $n"
-for f in dts/rk3568-anbernic-rg-ds-plus.dts kernel/panel-generic-dsi.c kernel/rocknix-joypad.h \
-    kernel/rocknix-singleadc-joypad.c linux-rocknix.config uboot-patches/001-fix-defconfig.patch \
+[ "$n" -eq 22 ] || fail "expected 22 kernel patches, got $n"
+for f in dts/rk3568-anbernic-rg-ds-plus.dts dts/rk3568-anbernic-rg-ds.dtsi kernel/panel-generic-dsi.c \
+    linux-rocknix.config uboot-patches/001-fix-defconfig.patch \
     uboot-patches/002-boot-order.patch rkbin/rk3568_bl31_v1.45.elf rkbin/LICENSE; do
     [ -f "$B/imported/$f" ] || fail "missing $f"
 done

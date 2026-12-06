@@ -1,6 +1,6 @@
---- a/rk3568-anbernic-rg-ds-plus.dts	2026-11-05 23:24:27
-+++ b/rk3568-anbernic-rg-ds-plus.dts	2026-11-05 23:24:27
-@@ -550,8 +550,8 @@
+--- a/rk3568-anbernic-rg-ds-plus.dts
++++ b/rk3568-anbernic-rg-ds-plus.dts
+@@ -398,8 +398,8 @@
  			"I seq=300d",
  			"I seq=100c", "I seq=110c", "I seq=120c", "I seq=130c",
  			"I seq=3000",
@@ -11,7 +11,7 @@
  
  		port {
  			mipi_in_panel0: endpoint {
-@@ -630,9 +630,9 @@
+@@ -478,9 +478,9 @@
  			"I seq=300d",
  			"I seq=100c", "I seq=110c", "I seq=120c", "I seq=130c",
  			"I seq=3000",

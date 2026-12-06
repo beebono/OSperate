@@ -14,10 +14,8 @@ define DSOS_LINUX_BOARD_DRIVERS
 	cp $(DSOS_IMPORTED)/kernel/panel-generic-dsi.c $(LINUX_DIR)/drivers/gpu/drm/panel/
 	grep -q panel-generic-dsi.o $(LINUX_DIR)/drivers/gpu/drm/panel/Makefile || \
 		echo 'obj-$$(CONFIG_DRM_MIPI_DSI) += panel-generic-dsi.o' >> $(LINUX_DIR)/drivers/gpu/drm/panel/Makefile
-	cp $(DSOS_IMPORTED)/kernel/rocknix-singleadc-joypad.c $(DSOS_IMPORTED)/kernel/rocknix-joypad.h $(LINUX_DIR)/drivers/input/joystick/
-	grep -q rocknix-singleadc-joypad.o $(LINUX_DIR)/drivers/input/joystick/Makefile || \
-		echo 'obj-$$(CONFIG_INPUT_JOYSTICK) += rocknix-singleadc-joypad.o' >> $(LINUX_DIR)/drivers/input/joystick/Makefile
-	cp $(DSOS_IMPORTED)/dts/rk3568-anbernic-rg-ds-plus.dts $(LINUX_DIR)/arch/arm64/boot/dts/rockchip/
+	cp $(DSOS_IMPORTED)/dts/rk3568-anbernic-rg-ds-plus.dts $(DSOS_IMPORTED)/dts/rk3568-anbernic-rg-ds.dtsi \
+		$(LINUX_DIR)/arch/arm64/boot/dts/rockchip/
 	for p in $(sort $(wildcard $(BR2_EXTERNAL_DSOS_PATH)/board/rgds-plus/dts-patches/*.patch)); do \
 		patch -p1 -N --no-backup-if-mismatch -d $(LINUX_DIR)/arch/arm64/boot/dts/rockchip < $$p || exit 1; \
 	done
