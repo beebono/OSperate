@@ -129,15 +129,18 @@ struct BacklightsOff {
   ~BacklightsOff() { for (const auto& [p, v] : was) std::ofstream(p) << v; }
 };
 
-// The handheld to sleep and back: true once it has woken.
-bool suspend_now(const Options& o) {
+// The handheld to sleep and back: the reply to DSperate. A --suspend command's exit status 3 is a battery too
+// low to go on (dsOS's sleep, on a wake at 5% or less): DSperate powers off.
+constexpr int kSuspendBatteryLow = 3;
+std::string suspend_now(const Options& o) {
   if (!o.suspend.empty()) {
     const BacklightsOff dark;
-    return run_shell(o.suspend) == 0;
+    const int status = run_shell(o.suspend);
+    return status == 0 ? "resumed" : status == kSuspendBatteryLow ? "battery-low" : "failed";
   }
   sync();   // a battery that runs out asleep must not take the saves with it
   const int fd = open("/sys/power/state", O_WRONLY | O_CLOEXEC);
-  if (fd < 0) return false;
+  if (fd < 0) return "failed";
   const ssize_t n = static_cast<ssize_t>(o.sleep_state.size());
   bool ok;
   {
@@ -145,7 +148,7 @@ bool suspend_now(const Options& o) {
     ok = write(fd, o.sleep_state.data(), n) == n;   // returns once the handheld has woken
   }
   close(fd);
-  return ok;
+  return ok ? "resumed" : "failed";
 }
 
 // One request on the control socket (docs/contract.md); false once DSperate's end has closed.
@@ -158,8 +161,8 @@ bool serve_control(const Options& o, int control) {
   std::string reply = "unknown";
   if (req == "suspend") {
     say(o, "suspending");
-    reply = suspend_now(o) ? "resumed" : "failed";
-    say(o, "%s", reply == "resumed" ? "resumed" : "suspend failed");
+    reply = suspend_now(o);
+    say(o, "%s", reply == "resumed" ? "resumed" : reply == "failed" ? "suspend failed" : "resumed, the battery low");
   }
   send(control, reply.data(), reply.size(), MSG_NOSIGNAL);
   return true;
@@ -205,7 +208,7 @@ const char* kUsage =
     "  --log FILE       DSperate's output, appended (rotated past 1 MiB; default: ours)\n"
     "  --poweroff CMD   run to power off (default poweroff)\n"
     "  --reboot CMD     run to reboot (default reboot)\n"
-    "  --suspend CMD    run to sleep, returning on wake (default: sync, then the sleep state into /sys/power/state)\n"
+    "  --suspend CMD    run to sleep, returning on wake; exit 3: the battery is low (default: sync, then the sleep state into /sys/power/state)\n"
     "  --sleep-state S  what goes into /sys/power/state: mem (default; deep or s2idle as mem_sleep says) or\n"
     "                   freeze (s2idle: shallower, but any wake source wakes it, such as a lid switch on a GPIO\n"
     "                   that deep sleep powers down)\n";

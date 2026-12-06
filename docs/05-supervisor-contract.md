@@ -56,7 +56,7 @@ request with `unknown`.
 
 | Request | What the supervisor does | Reply |
 |---|---|---|
-| `suspend` | `sync`, then the sleep state into `/sys/power/state` (`--sleep-state`: `mem` by default, `freeze` for s2idle), which returns once the handheld wakes | `resumed`, or `failed` if it could not suspend |
+| `suspend` | `sync`, then the sleep state into `/sys/power/state` (`--sleep-state`: `mem` by default, `freeze` for s2idle), which returns once the handheld wakes | `resumed`; `battery-low` if it woke with the battery too low to go on (a `--suspend` command's exit status 3: dsOS's sleep, waking every 4 hours, finds 5% or less); `failed` if it could not suspend |
 
 The supervisor only carries out the suspend. When to suspend is DSperate's
 decision, because only DSperate can see the console. The sequence:
