@@ -13,6 +13,25 @@ DEVCONFIG = mkdir -p $(DEV) && cat buildroot/configs/dsos_rgds_plus_defconfig bu
 EWDB ?= $(abspath $(CURDIR)/../ewdb)
 EXPORTS = dsos-$(BOARD).img.gz Image rk3568-anbernic-rg-ds-plus.dtb u-boot-rockchip.bin rootfs.squashfs
 
+# Native build, the default: Buildroot (ext/buildroot, a submodule) cross-compiles
+# on any Linux host, so no container is needed. The output is in output/$(BOARD),
+# downloads are kept in dl/.
+#   make                 configure (first time) and build the image
+#   make native-TARGET   any Buildroot target on that build (menuconfig, linux-rebuild, ...)
+O := $(CURDIR)/output/$(BOARD)
+NATIVE = BR2_DL_DIR=$(CURDIR)/dl $(MAKE) -C $(CURDIR)/ext/buildroot O=$(O) BR2_EXTERNAL=$(CURDIR)/buildroot
+
+all: $(O)/.config
+	$(NATIVE)
+
+$(O)/.config:
+	$(NATIVE) dsos_rgds_plus_defconfig
+
+native-%: $(O)/.config
+	$(NATIVE) $*
+
+# The container build: for arm64 hosts, as dsOS has always been built.
+
 docker:
 	docker build --platform linux/arm64 -t $(IMAGE) docker
 
@@ -37,4 +56,4 @@ shell:
 test:
 	$(RUN) sh -c 'set -e; for t in $(or $(T),tests/*.sh); do echo "== $$t"; sh $$t; done'
 
-.PHONY: docker configs image image-dev shell test
+.PHONY: all docker configs image image-dev shell test

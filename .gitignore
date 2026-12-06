@@ -4,3 +4,7 @@ work/
 out/
 __pycache__/
 dsOS.iml
+/output/
+/dl/
+/build/
+seed/

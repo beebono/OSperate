@@ -1,0 +1,3 @@
+[submodule "ext/buildroot"]
+	path = ext/buildroot
+	url = https://gitlab.com/buildroot.org/buildroot.git
