@@ -1,0 +1,92 @@
+--- a/rk3568-anbernic-rg-ds-plus.dts	2026-12-06 15:43:45.783760075 -0600
++++ b/rk3568-anbernic-rg-ds-plus.dts	2026-12-06 15:43:45.794962586 -0600
+@@ -103,35 +103,41 @@
+ 					<3400000 0>;
+ 	};
+ 
+-	leds: pwm-leds {
+-		compatible = "pwm-leds";
++	/*
++	 * The green power and amber charging LEDs as plain GPIOs, not PWM: the PWM
++	 * block (pwm5/pwm6, in the logic power domain) stops in deep sleep and both
++	 * went out. GPIO0_C4 and GPIO0_C5 are in the always-on PMU domain and hold
++	 * their level through it; the LEDs lose their dimming. Amber follows the
++	 * charger, as a DS's charge LED does.
++	 */
++	gpio-leds {
++		compatible = "gpio-leds";
++		pinctrl-0 = <&red_led_h &green_led_h &amber_led_h>;
++		pinctrl-names = "default";
+ 
+ 		green_led: led-0 {
+ 			color = <LED_COLOR_ID_GREEN>;
+ 			default-state = "on";
+ 			function = LED_FUNCTION_POWER;
+-			max-brightness = <255>;
+-			pwms = <&pwm5 0 25000 0>;
++			gpios = <&gpio0 RK_PC4 GPIO_ACTIVE_HIGH>;
++			retain-state-suspended;
+ 		};
+ 
+ 		amber_led: led-1 {
+ 			color = <LED_COLOR_ID_AMBER>;
++			default-state = "off";
+ 			function = LED_FUNCTION_CHARGING;
+-			max-brightness = <255>;
+-			pwms = <&pwm6 0 25000 0>;
++			gpios = <&gpio0 RK_PC5 GPIO_ACTIVE_HIGH>;
++			linux,default-trigger = "battery-charging";
++			retain-state-suspended;
+ 		};
+-	};
+-
+-	gpio-leds {
+-		compatible = "gpio-leds";
+-		pinctrl-0 = <&red_led_h>;
+-		pinctrl-names = "default";
+ 
+ 		red_led: led-2 {
+ 			color = <LED_COLOR_ID_RED>;
+ 			default-state = "off";
+ 			function = LED_FUNCTION_STATUS;
+ 			gpios = <&gpio3 RK_PB6 GPIO_ACTIVE_HIGH>;
++			retain-state-suspended;
+ 		};
+ 	};
+ 
+@@ -879,6 +885,16 @@
+ 			rockchip,pins =
+ 				<3 RK_PB6 RK_FUNC_GPIO &pcfg_pull_none>;
+ 		};
++
++		green_led_h: green-led-h {
++			rockchip,pins =
++				<0 RK_PC4 RK_FUNC_GPIO &pcfg_pull_none>;
++		};
++
++		amber_led_h: amber-led-h {
++			rockchip,pins =
++				<0 RK_PC5 RK_FUNC_GPIO &pcfg_pull_none>;
++		};
+ 	};
+ 
+ 	hp-detect {
+@@ -986,18 +1002,6 @@
+ 	pinctrl-names = "default";
+ 	status = "okay";
+ };
+-
+-&pwm5 {
+-	pinctrl-0 = <&pwm5_pins>;
+-	pinctrl-names = "default";
+-	status = "okay";
+-};
+-
+-&pwm6 {
+-	pinctrl-0 = <&pwm6_pins>;
+-	pinctrl-names = "default";
+-	status = "okay";
+-};
+ 
+ &pwm14 {
+ 	pinctrl-0 = <&pwm14m0_pins>;

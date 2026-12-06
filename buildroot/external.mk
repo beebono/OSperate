@@ -2,8 +2,10 @@ include $(sort $(wildcard $(BR2_EXTERNAL_DSOS_PATH)/package/*/*.mk))
 
 DSOS_IMPORTED = $(BR2_EXTERNAL_DSOS_PATH)/board/rgds-plus/imported
 
+# The imported kernel patches, then this tree's own (board/rgds-plus/linux-patches).
 define DSOS_LINUX_IMPORTED_PATCHES
-	for p in $(sort $(wildcard $(DSOS_IMPORTED)/linux-patches/*.patch)); do \
+	for p in $(sort $(wildcard $(DSOS_IMPORTED)/linux-patches/*.patch)) \
+		$(sort $(wildcard $(BR2_EXTERNAL_DSOS_PATH)/board/rgds-plus/linux-patches/*.patch)); do \
 		echo "Applying $$(basename $$p)"; \
 		patch -p1 -N --no-backup-if-mismatch -d $(LINUX_DIR) < $$p || exit 1; \
 	done

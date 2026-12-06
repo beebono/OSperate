@@ -1,0 +1,147 @@
+From: OSperate
+Subject: [PATCH] power: supply: rk817: report a charge status change once it is read
+
+Both plug interrupts called power_supply_changed() before reading the
+charger's registers, so everything listening (the battery-charging LED
+trigger, uevents) read the status from before the plug. The 8-second
+monitor then refreshed the readings without reporting a change, so a charge
+LED on the battery-charging trigger showed the state one plug event behind.
+The status also changes without a plug event: the charge starts a moment
+after the plug, finishes, and once the cord is out the status turns to
+discharging only when the average current goes negative.
+
+Read the registers before reporting in both interrupts, compute the status
+in one place, and have the monitor report a change of the status or the plug.
+---
+--- a/drivers/power/supply/rk817_charger.c	2026-12-06 01:49:56.878212334 -0600
++++ b/drivers/power/supply/rk817_charger.c	2026-12-06 01:58:12.082372220 -0600
+@@ -491,6 +491,31 @@
+ 	rk817_bat_calib_cap(charger);
+ }
+ 
++/* The battery's status as the readings last taken (rk817_read_props) give it. */
++static int rk817_bat_status(struct rk817_charger *charger)
++{
++	if (charger->cur_avg_ua < 0)
++		return POWER_SUPPLY_STATUS_DISCHARGING;
++
++	switch (charger->charge_status) {
++	case CHRG_OFF:
++		return POWER_SUPPLY_STATUS_NOT_CHARGING;
++	/*
++	 * Dead charge is documented, but not explained. I never
++	 * observed it but assume it's a pre-charge for a dead
++	 * battery.
++	 */
++	case DEAD_CHRG:
++	case TRICKLE_CHRG:
++	case CC_OR_CV_CHRG:
++		return POWER_SUPPLY_STATUS_CHARGING;
++	case CHARGE_FINISH:
++		return POWER_SUPPLY_STATUS_FULL;
++	default:
++		return POWER_SUPPLY_STATUS_UNKNOWN;
++	}
++}
++
+ static int rk817_bat_get_prop(struct power_supply *ps,
+ 		enum power_supply_property prop,
+ 		union power_supply_propval *val)
+@@ -502,32 +527,9 @@
+ 		val->intval = charger->battery_present;
+ 		break;
+ 	case POWER_SUPPLY_PROP_STATUS:
+-		if (charger->cur_avg_ua < 0) {
+-			val->intval = POWER_SUPPLY_STATUS_DISCHARGING;
+-			break;
+-		}
+-		switch (charger->charge_status) {
+-		case CHRG_OFF:
+-			val->intval = POWER_SUPPLY_STATUS_NOT_CHARGING;
+-			break;
+-		/*
+-		 * Dead charge is documented, but not explained. I never
+-		 * observed it but assume it's a pre-charge for a dead
+-		 * battery.
+-		 */
+-		case DEAD_CHRG:
+-		case TRICKLE_CHRG:
+-		case CC_OR_CV_CHRG:
+-			val->intval = POWER_SUPPLY_STATUS_CHARGING;
+-			break;
+-		case CHARGE_FINISH:
+-			val->intval = POWER_SUPPLY_STATUS_FULL;
+-			break;
+-		default:
+-			val->intval = POWER_SUPPLY_STATUS_UNKNOWN;
++		val->intval = rk817_bat_status(charger);
++		if (val->intval == POWER_SUPPLY_STATUS_UNKNOWN)
+ 			return -EINVAL;
+-
+-		}
+ 		break;
+ 	case POWER_SUPPLY_PROP_CHARGE_TYPE:
+ 		switch (charger->charge_status) {
+@@ -641,12 +643,13 @@
+ 
+ 	charger = (struct rk817_charger *)cg;
+ 	charger->plugged_in = 1;
+-	power_supply_changed(charger->chg_ps);
+-	power_supply_changed(charger->bat_ps);
+ 	/* try to recalibrate capacity if we hit full charge. */
+ 	charger->soc_cal = 0;
+ 
++	/* Read the charger before telling anyone it changed. */
+ 	rk817_read_props(charger);
++	power_supply_changed(charger->chg_ps);
++	power_supply_changed(charger->bat_ps);
+ 
+ 	dev_dbg(charger->dev, "Power Cord Inserted\n");
+ 
+@@ -661,8 +664,6 @@
+ 	charger = (struct rk817_charger *)cg;
+ 	rk808 = charger->rk808;
+ 	charger->plugged_in = 0;
+-	power_supply_changed(charger->bat_ps);
+-	power_supply_changed(charger->chg_ps);
+ 
+ 	/*
+ 	 * For some reason the bits of RK817_PMIC_CHRG_IN reset whenever the
+@@ -684,7 +685,10 @@
+ 	regmap_write_bits(rk808->regmap, RK817_PMIC_CHRG_IN, RK817_USB_ILIM_EN,
+ 			  (0x01 << 3));
+ 
++	/* Read the charger before telling anyone it changed. */
+ 	rk817_read_props(charger);
++	power_supply_changed(charger->bat_ps);
++	power_supply_changed(charger->chg_ps);
+ 
+ 	dev_dbg(charger->dev, "Power Cord Removed\n");
+ 
+@@ -1163,12 +1167,26 @@
+ static void rk817_charging_monitor(struct work_struct *work)
+ {
+ 	struct rk817_charger *charger;
++	int was_status, was_plugged;
+ 
+ 	charger = container_of(work, struct rk817_charger, work.work);
+ 
++	was_status = rk817_bat_status(charger);
++	was_plugged = charger->plugged_in;
+ 	rk817_read_props(charger);
+ 	rk817_bat_ocv_recalibrate(charger);
+ 
++	/*
++	 * The status moves without a plug event (the charge starting a moment
++	 * after the plug, finishing, the current turning negative once the cord
++	 * is out): say so, for the battery LED triggers and uevents.
++	 */
++	if (rk817_bat_status(charger) != was_status ||
++	    charger->plugged_in != was_plugged) {
++		power_supply_changed(charger->bat_ps);
++		power_supply_changed(charger->chg_ps);
++	}
++
+ 	/* Run every 8 seconds like the BSP driver did. */
+ 	queue_delayed_work(system_percpu_wq, &charger->work, msecs_to_jiffies(8000));
+ }

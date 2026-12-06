@@ -150,3 +150,6 @@ CONFIG_USB_ACM=m
 # CONFIG_ROCKCHIP_VOP is not set
 CONFIG_CRYPTO_DRBG=m
 CONFIG_CRYPTO_JITTERENTROPY=m
+# Firmware is loaded from /lib/firmware only: nothing answers the user-helper
+# fallback, which stalls a missing file (Bluetooth on resume) for 60 s.
+# CONFIG_FW_LOADER_USER_HELPER is not set
