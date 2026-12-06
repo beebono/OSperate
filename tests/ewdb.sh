@@ -1,7 +1,8 @@
 #!/bin/sh
 set -e
+. tests/outputs
 fail() { echo "FAIL: $*"; exit 1; }
-O=/output/rgds-plus
+
 T=$O/target
 C=$T/etc/ewdbd.conf
 grep -qx 'BR2_PACKAGE_EWDB=y' $O/.config || fail "ewdb package not selected"

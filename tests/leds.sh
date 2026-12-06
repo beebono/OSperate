@@ -1,8 +1,8 @@
 #!/bin/sh
 # The LEDs on plain GPIOs that hold through deep sleep, amber on the charger.
 set -e
+. tests/outputs
 fail() { echo "FAIL: $*"; exit 1; }
-O=${O:-$([ -d /output/rgds-plus ] && echo /output/rgds-plus || echo output/rgds-plus)}
 P=buildroot/board/rgds-plus/dts-patches/0005-leds-on-gpio-through-sleep.patch
 B=$O/images/rk3568-anbernic-rg-ds-plus.dtb
 [ -f "$P" ] || fail "no patch at $P"

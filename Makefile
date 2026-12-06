@@ -59,4 +59,8 @@ update-card:
 test:
 	$(RUN) sh -c 'set -e; for t in $(or $(T),tests/*.sh); do echo "== $$t"; sh $$t; done'
 
-.PHONY: all docker configs image image-dev shell test update-card
+# The same tests against the native build (output/), on this machine.
+test-native:
+	@set -e; for t in $(or $(T),tests/*.sh); do echo "== $$t"; sh $$t; done
+
+.PHONY: all docker configs image image-dev shell test test-native update-card

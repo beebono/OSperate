@@ -1,7 +1,8 @@
 #!/bin/sh
 set -e
+. tests/outputs
 fail() { echo "FAIL: $*"; exit 1; }
-for O in /output/rgds-plus /output/rgds-plus-dev; do
+for O in $OUTS; do
     grep -qx 'BR2_PACKAGE_FASTFETCH=y' $O/.config || fail "$O lacks BR2_PACKAGE_FASTFETCH"
     T=$O/target
     f=$T/usr/bin/fastfetch

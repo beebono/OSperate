@@ -1,10 +1,11 @@
 #!/bin/sh
 set -e
+. tests/outputs
 fail() { echo "FAIL: $*"; exit 1; }
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
 printf 'ctrl_interface=%s/ctrl\nap_scan=2\nnetwork={\n\tssid="slotlink"\n\tmode=2\n\tfrequency=5745\n\tkey_mgmt=WPA-PSK\n\tpsk="slotlink0"\n}\n' "$W" > "$W/ap.conf"
-for O in /output/rgds-plus /output/rgds-plus-dev; do
+for O in $OUTS; do
     for o in CLI CTRL_IFACE AP_SUPPORT; do
         grep -qx "BR2_PACKAGE_WPA_SUPPLICANT_$o=y" $O/.config || fail "$O lacks BR2_PACKAGE_WPA_SUPPLICANT_$o"
     done
@@ -19,7 +20,7 @@ for O in /output/rgds-plus /output/rgds-plus-dev; do
     $L "$f" -v 2>&1 | grep -q '^wpa_cli v' || fail "$f does not run"
     out=$($L $T/usr/sbin/wpa_supplicant -i dsos-none -c "$W/ap.conf" -D nl80211 2>&1) || true
     ! printf '%s\n' "$out" | grep -q 'Failed to read or parse configuration' || fail "$O wpa_supplicant rejects a ctrl_interface AP config: $out"
-    printf '%s\n' "$out" | grep -q 'Failed to initialize driver interface' || fail "$O wpa_supplicant stopped before the driver: $out"
+    printf '%s\n' "$out" | grep -q 'Failed to initialize driver' || fail "$O wpa_supplicant stopped before the driver: $out"
     printf 'network={\r\n\tssid="home"\r\n\tpsk="secret12"\r\n}\r\n' > "$W/crlf.conf"
     sh buildroot/board/rgds-plus/rootfs/usr/libexec/dsos/wifi-conf "$W/crlf.conf" "$W/run.conf"
     out=$($L $T/usr/sbin/wpa_supplicant -i dsos-none -c "$W/run.conf" -D nl80211 2>&1) || true

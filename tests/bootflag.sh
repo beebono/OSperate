@@ -1,5 +1,6 @@
 #!/bin/sh
 set -e
+. tests/outputs
 fail() { echo "FAIL: $*"; exit 1; }
 B=buildroot/board/rgds-plus
 U=$B/uboot-patches/0004-rk3568-spl-card-flag-takes-u-boot.patch
@@ -58,12 +59,12 @@ for later in 'libexec/dsos/adb' 'dropbear ' 'libexec/dsos/frontend' 'ewdb-input 
     [ "$c" -lt "$(line "$later")" ] || fail "boot flag cleared after $later"
 done
 
-for O in /output/rgds-plus /output/rgds-plus-dev; do
+for O in $OUTS; do
     UB=$O/build/uboot-custom
     H=$O/host/bin
     grep -q '"DSOSUBOOT"' $UB/arch/arm/mach-rockchip/rk3568/rk3568.c || fail "$O: U-Boot patch not applied"
     ! grep -q 'BOOT_FASTBOOT' $UB/arch/arm/mach-rockchip/rk3568/rk3568.c || fail "$O: old boot mode check still applied"
-    D=$(objdump -d --no-show-raw-insn $UB/spl/u-boot-spl | sed -n '/<board_spl_mmc_get_uboot_raw_sector>:/,/^$/p')
+    D=$($OBJDUMP -d --no-show-raw-insn $UB/spl/u-boot-spl | sed -n '/<board_spl_mmc_get_uboot_raw_sector>:/,/^$/p')
     echo "$D" | grep -q '<blk_dread>' || fail "$O: SPL does not call blk_dread"
     echo "$D" | grep -q '#0xffff' || fail "$O: SPL does not read sector 0xffff"
     spl=$(stat -c %s $UB/spl/u-boot-spl.bin)

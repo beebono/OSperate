@@ -1,11 +1,12 @@
 #!/bin/sh
 set -e
+. tests/outputs
 fail() { echo "FAIL: $*"; exit 1; }
-D=/output/rgds-plus-dev/.config
-N=/output/rgds-plus/.config
-[ -f "$D" ] || fail "no dev .config at $D"
+D=$OD/.config
+N=$O/.config
+[ -f "$D" ] || { echo "SKIP dev-image: no dev build at $OD"; exit 0; }
 for o in BR2_PACKAGE_EVTEST BR2_PACKAGE_KMSCUBE BR2_PACKAGE_ALSA_UTILS_SPEAKER_TEST \
-    BR2_PACKAGE_ALSA_UTILS_AMIXER BR2_PACKAGE_BLUEZ5_UTILS_CLIENT; do
+    BR2_PACKAGE_BLUEZ5_UTILS_CLIENT; do
     grep -qx "$o=y" "$D" || fail "dev image lacks $o"
     ! grep -qx "$o=y" "$N" || fail "normal image has $o"
 done

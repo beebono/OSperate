@@ -1,5 +1,6 @@
 #!/bin/sh
 set -e
+. tests/outputs
 fail() { echo "FAIL: $*"; exit 1; }
 S=$PWD/tools/check-image.sh
 [ -f "$S" ] || fail "tools/check-image.sh not found"

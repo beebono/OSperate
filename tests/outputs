@@ -1,0 +1,15 @@
+# The build outputs the tests read, sourced by them: the container build's
+# (/output, make test) or the native build's (output/, make test-native, or sh tests/x.sh from the top).
+# The dev build is optional: OUTS lists the ones there are.
+O=${O:-$([ -d /output/rgds-plus ] && echo /output/rgds-plus || echo output/rgds-plus)}
+OD=${OD:-$([ -d /output/rgds-plus-dev ] && echo /output/rgds-plus-dev || echo output/rgds-plus-dev)}
+# Absolute, for the tools that change directory.
+[ ! -d "$O" ] || O=$(cd "$O" && pwd)
+[ ! -d "$OD" ] || OD=$(cd "$OD" && pwd)
+OUTS=$O
+if [ -d "$OD" ]; then OUTS="$O $OD"; fi
+# The build's host tools (genimage, dtc, mkimage) and its objdump, which reads AArch64
+# on any host.
+PATH=$O/host/bin:$PATH
+OBJDUMP=$(ls "$O"/host/bin/aarch64-*-objdump 2>/dev/null | head -1)
+OBJDUMP=${OBJDUMP:-objdump}

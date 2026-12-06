@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
+. tests/outputs
 fail() { echo "FAIL: $*"; exit 1; }
-O=${O:-$([ -d /output/rgds-plus ] && echo /output/rgds-plus || echo output/rgds-plus)}
 C=$(ls -d "$O"/build/linux-custom/.config "$O"/build/linux-[0-9]*/.config 2>/dev/null | head -n 1)
 [ -f "$C" ] || fail "no kernel .config at $C"
 for l in '# CONFIG_FW_LOADER_USER_HELPER is not set' 'CONFIG_LOCALVERSION="-dsos"' 'CONFIG_INITRAMFS_SOURCE=""' CONFIG_SQUASHFS_LZ4=y \

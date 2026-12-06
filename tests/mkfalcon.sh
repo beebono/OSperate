@@ -1,12 +1,13 @@
 #!/bin/sh
 set -e
+. tests/outputs
 fail() { echo "FAIL: $*"; exit 1; }
 S=tools/mkfalcon.sh
 [ -f "$S" ] || fail "$S not found"
-UB=/output/rgds-plus/build/uboot-custom
-DTB=/output/rgds-plus/images/rk3568-anbernic-rg-ds-plus.dtb
+UB=$O/build/uboot-custom
+DTB=$O/images/rk3568-anbernic-rg-ds-plus.dtb
 [ -f "$UB/u-boot.itb" ] || fail "no U-Boot build at $UB"
-export PATH=/output/rgds-plus/host/bin:$PATH
+export PATH=$O/host/bin:$PATH
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 echo kernel | gzip -9 -n > "$T/Image.gz"

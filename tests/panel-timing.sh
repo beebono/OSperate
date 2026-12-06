@@ -1,8 +1,9 @@
 #!/bin/sh
 set -e
+. tests/outputs
 fail() { echo "FAIL: $*"; exit 1; }
-B=/output/rgds-plus/images/rk3568-anbernic-rg-ds-plus.dtb
-DTC=/output/rgds-plus/host/bin/dtc
+B=$O/images/rk3568-anbernic-rg-ds-plus.dtb
+DTC=$O/host/bin/dtc
 [ -f "$B" ] || fail "no DTB at $B"
 "$DTC" -q -I dtb -O dts "$B" > /tmp/ds.dts
 n=$(grep -c 'M clock=62770 horizontal=1024,127,80,80 vertical=768,14,8,8' /tmp/ds.dts || true)

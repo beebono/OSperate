@@ -1,8 +1,9 @@
 #!/bin/sh
 set -e
+. tests/outputs
 fail() { echo "FAIL: $*"; exit 1; }
 F=buildroot/board/rgds-plus/uboot.fragment
-C=/output/rgds-plus/build/uboot-custom/.config
+C=$O/build/uboot-custom/.config
 [ -f "$C" ] || fail "no U-Boot config at $C"
 bad=0
 grep -E '^CONFIG_|^# CONFIG_.* is not set' "$F" | while IFS= read -r l; do
