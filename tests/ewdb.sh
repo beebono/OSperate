@@ -6,6 +6,8 @@ fail() { echo "FAIL: $*"; exit 1; }
 T=$O/target
 C=$T/etc/ewdbd.conf
 grep -qx 'BR2_PACKAGE_EWDB=y' $O/.config || fail "ewdb package not selected"
+! grep -q "^BR2_PACKAGE_DROPBEAR=y\|^BR2_PACKAGE_GESFTPSERVER=y\|^BR2_PACKAGE_OPENSSH=y" $O/.config || fail "an SSH or SFTP server is selected"
+[ -z "$(find $T -name "dropbear*" -o -name "*sftp-server*" -o -name sshd)" ] || fail "an SSH or SFTP server is in the image"
 ! grep -q '^BR2_PACKAGE_ANDROID_TOOLS' $O/.config || fail "android-tools still selected"
 f=$T/usr/bin/ewdbd
 [ -f "$f" ] && [ ! -L "$f" ] && [ -x "$f" ] || fail "$f not installed"

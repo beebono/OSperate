@@ -55,7 +55,7 @@ c=$(line 'libexec/dsos/bootflag clear')
 [ -n "$c" ] || fail "rcS does not clear the boot flag"
 grep -q '^/usr/libexec/dsos/bootflag clear &$' "$T/plan" || fail "boot flag clear blocks the boot"
 [ "$c" -lt "$(line 'dsos-panels')" ] || fail "boot flag cleared after the panels start"
-for later in 'libexec/dsos/adb' 'dropbear ' 'libexec/dsos/frontend' 'ewdb-input --serve'; do
+for later in 'libexec/dsos/adb' 'libexec/dsos/frontend' 'ewdb-input --serve'; do
     [ "$c" -lt "$(line "$later")" ] || fail "boot flag cleared after $later"
 done
 

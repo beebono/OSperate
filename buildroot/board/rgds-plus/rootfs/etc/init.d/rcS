@@ -2,7 +2,6 @@
 R=${DSOS_ROOT:-}
 C=$R/mnt/sdcard/dsOS
 BL=/usr/libexec/dsos/bootlog
-S=/run/dsos/ssh
 
 run() {
     if [ -n "$DSOS_DRY" ]; then echo "$*"; [ "$1" != "$DSOS_DRY_FAIL" ]; else "$@"; fi
@@ -69,17 +68,6 @@ later() {
     $BL net
 }
 
-ssh() {
-    run mkdir -p $S
-    run chmod 700 $S
-    run cp "$C/authorized_keys" $S/authorized_keys
-    run chmod 600 $S/authorized_keys
-    [ -f "$C/ssh_host_ed25519_key" ] || run dropbearkey -t ed25519 -f "$C/ssh_host_ed25519_key"
-    run cp "$C/ssh_host_ed25519_key" $S/host_key
-    run chmod 600 $S/host_key
-    run dropbear -r $S/host_key -s
-}
-
 run mount -t proc proc /proc
 run mount -t sysfs sysfs /sys
 run mount -t debugfs debugfs /sys/kernel/debug
@@ -114,7 +102,6 @@ if [ -n "$DSOS_DRY" ]; then audio; else audio & fi
 if [ -f "$C/wifi.conf" ]; then
     if [ -n "$DSOS_DRY" ]; then wifi; else wifi & fi
 fi
-[ -f "$C/authorized_keys" ] && ssh
 if [ -n "$DSOS_DRY" ]; then echo "/usr/libexec/dsos/adb &"; else /usr/libexec/dsos/adb & fi
 if [ -f "$C/bluetooth.on" ]; then
     if [ -n "$DSOS_DRY" ]; then echo "/usr/libexec/dsos/bluetooth up &"; else /usr/libexec/dsos/bluetooth up & fi

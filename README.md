@@ -67,8 +67,7 @@ For Wi-Fi, choose **Nintendo Wi-Fi USB Connector** in the console's own connecti
 settings (a DS game's Nintendo WFC settings, or the DSi's System Settings under
 Internet): DSperate then lists the networks in range and asks for the passphrase.
 The network is kept in `dsOS/wifi.conf`, a `wpa_supplicant` network block you can
-also write by hand. For SSH as
-root, put your public key in `dsOS/authorized_keys`.
+also write by hand.
 
 ## Updating
 
@@ -87,8 +86,8 @@ image's.
 
 ## Remote access
 
-During development the image runs an SSH server (dropbear, with SFTP) and ewdb, an
-adb-compatible daemon over USB. The first release image will keep only ewdb.
+The image runs ewdb, an adb-compatible daemon over USB: `adb shell`, `adb push` and
+`adb pull` work from a PC. There is no SSH server and nothing listens on the network.
 
 ## Building
 
