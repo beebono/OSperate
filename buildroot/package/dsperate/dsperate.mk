@@ -26,6 +26,13 @@ DSPERATE_CONF_OPTS = \
 	-DDSPERATE_WAYLAND=OFF \
 	-DDSPERATE_PGO=$(if $(BR2_PACKAGE_DSPERATE_PGO),use,OFF)
 
+# The build copy has no .git, so DSperate's cmake/version.cmake would find
+# OSperate's repository above it and stamp OSperate's tag and commit. Point git
+# at the DSperate checkout itself: its tag, commit and clean state.
+DSPERATE_MAKE_ENV = \
+	GIT_DIR=$(DSPERATE_SITE)/.git \
+	GIT_WORK_TREE=$(DSPERATE_SITE)
+
 # DSperate has no install rules: the one binary it needs.
 define DSPERATE_INSTALL_TARGET_CMDS
 	$(INSTALL) -D -m 0755 $(DSPERATE_BUILDDIR)/src/frontend/sdl/dsperate $(TARGET_DIR)/usr/bin/dsperate
