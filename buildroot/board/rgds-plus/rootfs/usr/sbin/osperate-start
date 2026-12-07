@@ -28,8 +28,10 @@ done
 # SDL finds the buttons and the touchscreen through udev, once rcS's pass is done.
 [ -n "$DSOS_DRY" ] || udevadm settle --timeout=5
 mkdir -p "$C/BIOS" "$C/Roms" "$C/Saves" "$C/States" "$D"
-# A first boot's settings: where the dumps and the games are. DSperate keeps the
-# rest of the file up to date as settings change.
+# A first boot's settings: where the dumps and the games are, and that DSperate is
+# the console here (loader.console: the POWER CYCLE and SWAP TO DS/DSi rows; the
+# swap row rewrites it). DSperate keeps the rest of the file up to date as
+# settings change.
 if [ ! -f "$D/dsperate.ini" ]; then
     cat > "$D/dsperate.ini" <<EOF
 [paths]
@@ -43,6 +45,9 @@ dsi_nand = $C/BIOS/dsi_nand.bin
 games = $C/Roms
 saves = $C/Saves
 states = $C/States
+
+[loader]
+console = ds
 EOF
 fi
 
@@ -62,5 +67,6 @@ exec /usr/sbin/osperate-supervisor \
     --run-dir /run/osperate \
     --pad \
     --suspend "$DSOS_SLEEP" \
+    \
     --log "$D/dsperate.log" \
     -- /usr/bin/dsperate --fullscreen --dual-window
