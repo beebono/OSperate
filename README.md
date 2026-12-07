@@ -40,7 +40,7 @@ grows to fill the card.
 | `Roms/` | Games (`.nds`, `.dsi`, `.cia`, or zipped) |
 | `Saves/`, `States/` | Battery saves and save states, written by DSperate |
 | `dsOS/dsperate/` | `dsperate.ini` (written on first boot) and `dsperate.log` |
-| `dsOS/` | `wifi.conf`, `authorized_keys`, and `logs/` with each boot's logs |
+| `dsOS/` | `wifi.conf` and `logs/` with each boot's logs |
 
 The DSi NAND is about 241 MB and doesn't fit before the first boot has grown the
 partition. Copy it, and any large set of games, after that boot.
