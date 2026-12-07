@@ -36,6 +36,7 @@ struct Options {
   std::string log;                              // empty: DSperate's output goes where ours does
   std::string poweroff = "poweroff", reboot = "reboot";
   std::string suspend;                          // empty: sync, then sleep_state into /sys/power/state
+  std::string wifi;                             // empty: no Wi-Fi requests answered
   std::string sleep_state = "mem";              // mem (the device's mem_sleep, deep or s2idle) | freeze (s2idle)
   bool pad = false;                             // --pad: the RG DS+'s controls as one gamepad (pad.h)
   std::vector<std::string> command;             // the default command, after --
@@ -112,6 +113,7 @@ pid_t start(const Options& o, const std::vector<std::string>& argv, int& control
 }
 
 int run_shell(const std::string& cmd);
+constexpr size_t kControlMax = 16384;   // the longest reply (a scan's list) sent back as one packet
 
 // The panels' backlights off around a suspend, then as they were. On the RG DS Plus their enable lines are
 // GPIO4 pins, which deep sleep does not hold low: left on, the panels stay lit (white, with no picture)
@@ -153,14 +155,58 @@ std::string suspend_now(const Options& o) {
   return ok ? "resumed" : "failed";
 }
 
+// The --wifi command with `verb` as its argument, `body` on its input: what it prints is the reply.
+// The command owns the format (docs/05-supervisor-contract.md); a command that prints nothing has failed.
+std::string wifi_request(const Options& o, const std::string& verb, const std::string& body) {
+  int in[2], out[2];
+  if (pipe2(in, O_CLOEXEC) != 0) return "failed\tinternal";
+  if (pipe2(out, O_CLOEXEC) != 0) { close(in[0]); close(in[1]); return "failed\tinternal"; }
+  const pid_t pid = fork();
+  if (pid == 0) {
+    dup2(in[0], STDIN_FILENO);
+    dup2(out[1], STDOUT_FILENO);
+    execl("/bin/sh", "sh", "-c", (o.wifi + " " + verb).c_str(), static_cast<char*>(nullptr));
+    _exit(127);
+  }
+  close(in[0]); close(out[1]);
+  if (pid < 0) { close(in[1]); close(out[0]); return "failed\tinternal"; }
+  // A passphrase is far under a pipe's buffer, so this cannot block on a command that has yet to read.
+  const ssize_t w = write(in[1], body.data(), body.size());
+  (void)w;
+  close(in[1]);
+  std::string reply;
+  char buf[4096];
+  for (;;) {
+    const ssize_t n = read(out[0], buf, sizeof buf);
+    if (n > 0) { if (reply.size() < kControlMax) reply.append(buf, static_cast<size_t>(n)); continue; }
+    if (n < 0 && errno == EINTR) continue;
+    break;
+  }
+  close(out[0]);
+  int status = 0;
+  while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+  if (reply.size() > kControlMax) reply.resize(kControlMax);
+  while (!reply.empty() && reply.back() == '\n') reply.pop_back();
+  return reply.empty() ? "failed\tinternal" : reply;
+}
+
 // One request on the control socket (docs/contract.md); false once DSperate's end has closed.
 bool serve_control(const Options& o, int control) {
-  char msg[64];
+  char msg[1024];
   const ssize_t n = recv(control, msg, sizeof msg - 1, 0);
   if (n <= 0) return n < 0 && errno == EINTR;
   msg[n] = 0;
-  const std::string req(msg);
+  const std::string all(msg, static_cast<size_t>(n));
+  const size_t nl = all.find('\n');
+  const std::string req = all.substr(0, nl);
+  const std::string body = nl == std::string::npos ? std::string() : all.substr(nl + 1);
   std::string reply = "unknown";
+  if (!o.wifi.empty() && (req == "wifi-scan" || req == "wifi-join" || req == "wifi-status")) {
+    // The passphrase is in the body: neither it nor the reply goes to the log.
+    if (req == "wifi-join") say(o, "joining a Wi-Fi network");
+    reply = wifi_request(o, req.substr(5), body);
+    if (req == "wifi-join") say(o, "Wi-Fi: %s", reply.substr(0, reply.find('\t')));
+  }
   if (req == "suspend") {
     say(o, "suspending");
     reply = suspend_now(o);
@@ -212,6 +258,7 @@ const char* kUsage =
     "  --reboot CMD     run to reboot (default reboot)\n"
     "  --pad            the RG DS+'s buttons, stick and home key as one gamepad (uinput)\n"
     "  --suspend CMD    run to sleep, returning on wake; exit 3: the battery is low (default: sync, then the sleep state into /sys/power/state)\n"
+    "  --wifi CMD       run as CMD scan|join|status for the wifi-* requests, the request's body on its input, its output the reply\n"
     "  --sleep-state S  what goes into /sys/power/state: mem (default; deep or s2idle as mem_sleep says) or\n"
     "                   freeze (s2idle: shallower, but any wake source wakes it, such as a lid switch on a GPIO\n"
     "                   that deep sleep powers down)\n";
@@ -231,6 +278,7 @@ int main(int argc, char** argv) {
     else if (a == "--reboot") o.reboot = value();
     else if (a == "--suspend") o.suspend = value();
     else if (a == "--sleep-state") o.sleep_state = value();
+    else if (a == "--wifi") o.wifi = value();
     else if (a == "--pad") o.pad = true;
     else if (a == "--help") { std::fputs(kUsage, stdout); return 0; }
     else { std::fprintf(stderr, "osperate: unknown option %s\n%s", a.c_str(), kUsage); return 2; }

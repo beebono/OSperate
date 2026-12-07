@@ -62,11 +62,11 @@ export SDL_AUDIODRIVER=alsa
 # headphone jack, and DSperate's own "speaker" and "headphones" are there too.
 export ALSA_CONFIG_PATH=/usr/share/alsa/alsa.conf:$RUN/asound.conf
 
-if [ -n "$DSOS_DRY" ]; then exec echo /usr/sbin/osperate-supervisor --run-dir /run/osperate --pad --suspend "$DSOS_SLEEP" --log "$D/dsperate.log" -- /usr/bin/dsperate --fullscreen --dual-window; fi
+if [ -n "$DSOS_DRY" ]; then exec echo /usr/sbin/osperate-supervisor --run-dir /run/osperate --pad --suspend "$DSOS_SLEEP" --wifi /usr/libexec/dsos/wifi --log "$D/dsperate.log" -- /usr/bin/dsperate --fullscreen --dual-window; fi
 exec /usr/sbin/osperate-supervisor \
     --run-dir /run/osperate \
     --pad \
     --suspend "$DSOS_SLEEP" \
-    \
+    --wifi /usr/libexec/dsos/wifi \
     --log "$D/dsperate.log" \
     -- /usr/bin/dsperate --fullscreen --dual-window

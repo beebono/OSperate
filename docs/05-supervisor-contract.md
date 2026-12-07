@@ -58,6 +58,25 @@ request with `unknown`.
 |---|---|---|
 | `suspend` | `sync`, then the sleep state into `/sys/power/state` (`--sleep-state`: `mem` by default, `freeze` for s2idle), which returns once the handheld wakes | `resumed`; `battery-low` if it woke with the battery too low to go on (a `--suspend` command's exit status 3: dsOS's sleep, waking every 4 hours, finds 5% or less); `failed` if it could not suspend |
 
+| `wifi-scan` | runs the `--wifi` command as `CMD scan` | `ok`, then a line per network, strongest first: signal in dBm, `open`/`wpa`/`wep`/`sae`/`eap`, the SSID, tab-separated; or `failed<tab>radio` |
+| `wifi-join`, then the SSID, the passphrase and the scan's security word, a line each | runs `CMD join` with those three lines on its input | `joined<tab>ADDRESS`; or `failed<tab>` and `passphrase` (not one WPA can take), `auth` (turned down), `timeout`, `dhcp` or `radio` |
+| `wifi-status` | runs `CMD status` | `connected<tab>SSID<tab>ADDRESS`, or `off` |
+
+The Wi-Fi requests are answered only with `--wifi CMD` (dsOS's is
+`/usr/libexec/dsos/wifi`); without it they are `unknown`. The command's
+output is the reply, so the format is the command's. An SSID is written the
+way `wpa_cli` prints it (`\xNN` for bytes that are not printable ASCII), so
+it is always one line, and it goes back to `wifi-join` unchanged. A network
+that was joined is kept in the card's `dsOS/wifi.conf`, which is what boot
+starts Wi-Fi from; a join that fails puts the file back as it was. The
+passphrase is never logged. A scan takes about four seconds and a join up to
+half a minute; the supervisor answers nothing else meanwhile.
+
+DSperate raises its Wi-Fi page, which sends these, when the console looks
+for a Nintendo Wi-Fi USB Connector: the button of that name in a DS game's
+Nintendo WFC settings and in the DSi's Internet settings. The console then
+probes for the connector's network (`NWCUSBAP`), which nothing else does.
+
 The supervisor only carries out the suspend. When to suspend is DSperate's
 decision, because only DSperate can see the console. The sequence:
 

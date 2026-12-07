@@ -57,7 +57,11 @@ frontend instead of DSperate.
    in the PC.
 3. Copy your BIOS dumps to `BIOS/` and your games to `Roms/`.
 
-For Wi-Fi, put a `wpa_supplicant` network block in `dsOS/wifi.conf`. For SSH as
+For Wi-Fi, choose **Nintendo Wi-Fi USB Connector** in the console's own connection
+settings (a DS game's Nintendo WFC settings, or the DSi's System Settings under
+Internet): DSperate then lists the networks in range and asks for the passphrase.
+The network is kept in `dsOS/wifi.conf`, a `wpa_supplicant` network block you can
+also write by hand. For SSH as
 root, put your public key in `dsOS/authorized_keys`.
 
 ## Updating

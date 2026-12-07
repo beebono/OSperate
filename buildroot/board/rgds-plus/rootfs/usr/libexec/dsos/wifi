@@ -1,0 +1,183 @@
+#!/bin/sh
+# Wi-Fi for DSperate's own Wi-Fi page, through osperate-supervisor's wifi-*
+# requests (docs/05-supervisor-contract.md): what this prints is the reply.
+#
+#   wifi scan      ok, then one line per network, strongest first:
+#                  SIGNAL_DBM <tab> open|wpa|wep|sae|eap <tab> SSID
+#   wifi status    connected <tab> SSID <tab> ADDRESS, or off
+#   wifi join      the SSID, the passphrase and the scan's security word, one
+#                  per line on the input -> joined <tab> ADDRESS, or
+#                  failed <tab> passphrase|auth|timeout|dhcp|radio
+#
+# An SSID is written the way wpa_cli prints it (\xNN for the bytes that are not
+# printable ASCII), so it is one line whatever the network is called. A network
+# that was joined is kept in the card's dsOS/wifi.conf, the file rcS starts
+# Wi-Fi from at boot; a join that fails puts the file back as it was.
+C=${DSOS_CARD:-/mnt/sdcard}/dsOS
+RUN=${DSOS_RUN:-/run/dsos}
+H=$(dirname "$0")
+IF=wlan0
+CLI="${DSOS_WPA_CLI:-wpa_cli} -i $IF"
+CONF=$C/wifi.conf
+PID=/run/udhcpc.$IF.pid
+
+up() {
+    [ -n "$DSOS_WPA_CLI" ] && return 0
+    if [ ! -e /sys/class/net/$IF ]; then
+        modprobe rtw88_8821cs 2>/dev/null
+        n=0
+        while [ ! -e /sys/class/net/$IF ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+        [ -e /sys/class/net/$IF ] || return 1
+    fi
+    $CLI ping > /dev/null 2>&1 && return 0
+    mkdir -p "$RUN"
+    if [ -f "$CONF" ]; then
+        "$H/wifi-conf" "$CONF" "$RUN/wpa_supplicant.conf" || return 1
+    else
+        (umask 077; echo ctrl_interface=/var/run/wpa_supplicant > "$RUN/wpa_supplicant.conf")
+    fi
+    wpa_supplicant -B -i $IF -c "$RUN/wpa_supplicant.conf" > /dev/null 2>&1 || return 1
+    n=0
+    while ! $CLI ping > /dev/null 2>&1 && [ $n -lt 30 ]; do sleep 0.1; n=$((n + 1)); done
+    $CLI ping > /dev/null 2>&1
+}
+
+address() {
+    [ -n "$DSOS_WPA_CLI" ] && { echo 192.0.2.7; return; }
+    ip -4 -o addr show dev $IF 2>/dev/null | sed -n 's/.* inet \([0-9.]*\).*/\1/p' | head -n 1
+}
+
+state() { $CLI status 2>/dev/null | sed -n "s/^$1=//p" | head -n 1; }
+
+scan() {
+    up || { printf 'failed\tradio\n'; return; }
+    # A scan already under way answers FAIL-BUSY: its results do as well.
+    $CLI scan > /dev/null 2>&1
+    sleep "${DSOS_WIFI_SCAN_S:-4}"
+    echo ok
+    $CLI scan_results 2>/dev/null | awk -F '\t' '
+        NR > 1 && $5 != "" {
+            f = $4
+            sec = f ~ /EAP/ ? "eap" : f ~ /PSK/ ? "wpa" : f ~ /SAE/ ? "sae" : f ~ /WEP/ ? "wep" : "open"
+            if (!($5 in best) || $3 + 0 > best[$5] + 0) { best[$5] = $3; kind[$5] = sec }
+        }
+        END { for (s in best) printf "%d\t%s\t%s\n", best[s], kind[s], s }' | sort -t "$(printf '\t')" -k1,1nr | head -n 40
+}
+
+status() {
+    $CLI ping > /dev/null 2>&1 || { echo off; return; }
+    if [ "$(state wpa_state)" = COMPLETED ]; then
+        printf 'connected\t%s\t%s\n' "$(state ssid)" "$(address)"
+    else
+        echo off
+    fi
+}
+
+# wpa_cli's escaped SSID -> the hex wpa_supplicant's configuration takes for any bytes.
+ssid_hex() {
+    printf '%s' "$1" | awk '
+        BEGIN { for (i = 32; i < 127; i++) hex[sprintf("%c", i)] = sprintf("%02x", i)
+                esc["n"] = "0a"; esc["r"] = "0d"; esc["t"] = "09"; esc["e"] = "1b"; esc["\\"] = "5c"; esc["\""] = "22" }
+        {
+            out = ""
+            for (i = 1; i <= length($0); i++) {
+                c = substr($0, i, 1)
+                if (c == "\\" && substr($0, i + 1, 1) == "x") { out = out tolower(substr($0, i + 2, 2)); i += 3 }
+                else if (c == "\\" && (substr($0, i + 1, 1) in esc)) { out = out esc[substr($0, i + 1, 1)]; i += 1 }
+                else out = out hex[c]
+            }
+            printf "%s", out
+        }'
+}
+
+write_conf() {
+    hex=$(ssid_hex "$1")
+    [ -n "$hex" ] || return 1
+    n=${#2}
+    {
+        echo 'network={'
+        echo "    ssid=$hex"
+        echo '    scan_ssid=1'
+        case $3 in
+        open) echo '    key_mgmt=NONE' ;;
+        wep)
+            echo '    key_mgmt=NONE'
+            case $n in
+            5|13|16) printf '    wep_key0="%s"\n' "$2" ;;
+            10|26|32) printf '    wep_key0=%s\n' "$2" ;;
+            *) return 2 ;;
+            esac ;;
+        sae)
+            [ "$n" -ge 1 ] || return 2
+            echo '    key_mgmt=SAE'
+            echo '    ieee80211w=2'
+            printf '    sae_password="%s"\n' "$2" ;;
+        *)
+            if [ "$n" -eq 64 ] && ! printf '%s' "$2" | grep -q '[^0-9A-Fa-f]'; then printf '    psk=%s\n' "$2"
+            elif [ "$n" -ge 8 ] && [ "$n" -le 63 ]; then printf '    psk="%s"\n' "$2"
+            else return 2
+            fi ;;
+        esac
+        echo '}'
+    }
+}
+
+# The card's file into wpa_supplicant, which reads it again; false if it will not take it.
+apply() {
+    if [ -f "$CONF" ]; then
+        "$H/wifi-conf" "$CONF" "$RUN/wpa_supplicant.conf" || return 1
+    else
+        (umask 077; echo ctrl_interface=/var/run/wpa_supplicant > "$RUN/wpa_supplicant.conf")
+    fi
+    [ "$($CLI reconfigure 2>/dev/null)" = OK ]
+}
+
+restore() {
+    if [ -f "$RUN/wifi.conf.was" ]; then mv -f "$RUN/wifi.conf.was" "$CONF"; else rm -f "$CONF"; fi
+    apply
+    sync
+}
+
+join() {
+    IFS= read -r ssid
+    IFS= read -r pass
+    IFS= read -r sec
+    [ -n "$sec" ] || sec=wpa
+    [ -n "$pass" ] || [ "$sec" != wpa ] || sec=open
+    up || { printf 'failed\tradio\n'; return; }
+    mkdir -p "$C" "$RUN"
+    new=$RUN/wifi.conf.new
+    (umask 077; write_conf "$ssid" "$pass" "$sec" > "$new") || { rm -f "$new"; printf 'failed\tpassphrase\n'; return; }
+    rm -f "$RUN/wifi.conf.was"
+    [ -f "$CONF" ] && cp -f "$CONF" "$RUN/wifi.conf.was"
+    cp -f "$new" "$CONF" && rm -f "$new"
+    if ! apply; then restore; printf 'failed\tauth\n'; return; fi
+    n=0
+    why=timeout
+    while [ $n -lt "${DSOS_WIFI_JOIN_TRIES:-40}" ]; do
+        [ "$(state wpa_state)" = COMPLETED ] && { why=; break; }
+        # A passphrase the access point turned down gets the network set aside.
+        $CLI list_networks 2>/dev/null | grep -q 'TEMP-DISABLED' && { why=auth; break; }
+        sleep 0.5
+        n=$((n + 1))
+    done
+    if [ -n "$why" ]; then restore; printf 'failed\t%s\n' "$why"; return; fi
+    rm -f "$RUN/wifi.conf.was"
+    sync
+    if [ -z "$DSOS_WPA_CLI" ]; then
+        [ -f "$PID" ] && kill "$(cat "$PID")" 2>/dev/null
+        ip addr flush dev $IF 2>/dev/null
+        udhcpc -b -i $IF -p "$PID" -x hostname:dsos > /dev/null 2>&1
+        n=0
+        while [ -z "$(address)" ] && [ $n -lt 20 ]; do sleep 0.5; n=$((n + 1)); done
+    fi
+    a=$(address)
+    if [ -n "$a" ]; then printf 'joined\t%s\n' "$a"; else printf 'failed\tdhcp\n'; fi
+}
+
+case $1 in
+scan) scan ;;
+status) status ;;
+join) join ;;
+*) echo unknown ;;
+esac
