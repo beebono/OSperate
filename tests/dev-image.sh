@@ -14,6 +14,6 @@ unsquashfs -l -no-progress /out/rootfs.squashfs > /tmp/normal.list
 unsquashfs -l -no-progress /out/rootfs-dev.squashfs > /tmp/dev.list
 ! grep -q 'usr/bin/evtest$' /tmp/normal.list || fail "normal rootfs has evtest"
 grep -q 'usr/bin/evtest$' /tmp/dev.list || fail "dev rootfs has no evtest"
-grep -q 'usr/share/dsos/bootlogo.dsl$' /tmp/normal.list || fail "normal rootfs has no boot logo"
-grep -q 'usr/share/dsos/bootlogo.dsl$' /tmp/dev.list || fail "dev rootfs has no boot logo"
+! grep -q 'usr/share/dsos/bootlogo.dsl$' /tmp/normal.list || fail "normal rootfs has a boot logo"
+! grep -q 'usr/share/dsos/bootlogo.dsl$' /tmp/dev.list || fail "dev rootfs has a boot logo"
 echo "PASS dev-image"

@@ -228,7 +228,7 @@ int main(void)
     static struct logo logo;
     static uint32_t lut[256];
     struct logo *lg = NULL;
-    uint32_t bg = 0x1b1b21;
+    uint32_t bg = 0x000000;   // no logo (OSperate ships none): black, as DSperate's first frames are
     size_t len;
     uint8_t *data = read_file("/usr/share/dsos/bootlogo.dsl", &len);
     if (data && logo_open(&logo, data, len) == 0) {

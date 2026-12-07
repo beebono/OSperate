@@ -19,6 +19,7 @@ rm -rf "$T/var/lib/bluetooth"
 ln -sfn /run/dsos/bluetooth "$T/var/lib/bluetooth"
 mkdir -p "$T/usr/share/dsos"
 ln -sfn /run/dsos/asound.conf "$T/etc/asound.conf"
-/usr/bin/python3 "$BR2_EXTERNAL_DSOS_PATH/../tools/mklogo.py" "$BR2_EXTERNAL_DSOS_PATH/board/rgds-plus/logo/slot-cart.svg" \
-    "$T/usr/share/dsos/bootlogo.dsl" --timing 0:0,0.6:0.5,0.95:0.7,2.35:1.1,2.5:1.15,3.2:1.85,3.55:2.1,3.95:2.5,4.1:2.65 --fps 60 --width 760
+# No boot logo (dsOS's is for the slot CFW): dsos-panels lights the panels black and
+# DSperate shows as soon as it is ready. Drop one a previous build left in the target.
+rm -f "$T/usr/share/dsos/bootlogo.dsl"
 rm -rf "$T/usr/share/man" "$T/usr/share/doc" "$T/usr/share/info"

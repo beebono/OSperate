@@ -110,7 +110,6 @@ f = mklogo.read_frames(w)
 g = mklogo.read_frames(open(sys.argv[2], "rb").read())
 assert f[0] == g[0] and f[-1] == g[-1], "timed logo does not start and end on the same frames"
 PY
-T2=$(sed -n 's/.*--timing \([0-9.:,]*\).*/\1/p' buildroot/board/rgds-plus/post-build.sh)
-[ -n "$T2" ] || fail "boot logo has no timing"
-grep -q 'logo/slot-cart.svg' buildroot/board/rgds-plus/post-build.sh || fail "boot logo is not slot-cart"
+! grep -q 'mklogo' buildroot/board/rgds-plus/post-build.sh || fail "the image plays a boot logo (OSperate shows DSperate as soon as it is ready)"
+grep -q 'rm -f "$T/usr/share/dsos/bootlogo.dsl"' buildroot/board/rgds-plus/post-build.sh || fail "a boot logo from an earlier build stays in the target"
 echo "PASS mklogo"
