@@ -13,7 +13,8 @@ GPU blob and the card layout.
 ## What it does
 
 - **Fast boot.** Falcon boot: SPL loads Linux directly, without U-Boot proper.
-  dsOS's boot logo plays while DSperate starts.
+  The panels light at once, and DSperate loads alongside the rest of the boot:
+  its first frame is up about 2.5 s after the kernel starts.
 - **The console's own behaviour.**
   - Closing the lid or pressing the power key sleeps the device. DSperate saves
     first, and the guest hears its lid close.
