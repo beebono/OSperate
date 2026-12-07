@@ -37,6 +37,12 @@ behaves as it does anywhere else: its menu rows restart it in place
 | 72 | `RELAUNCH` | starts DSperate with the arguments in `$OSPERATE_RUN/next`, or the default command if that file is missing or empty |
 | anything else | | treats it as a failure: logs it and starts the default command (the firmware), backing off if it keeps failing |
 
+POWER CYCLE, SWAP and a game picked from DSperate's own list restart inside
+DSperate's process (DSperate 30b8b3d8): the panels keep the last picture while
+the next console starts, and the supervisor sees no exit. `RELAUNCH` now comes
+from a DS console powering itself off back to the menu, or from every restart
+when DSperate runs with `DS_RESTART=exec`.
+
 Any other exit, including 0, a nonzero code or a signal, means DSperate
 stopped on its own. The supervisor never shuts the handheld down for it.
 
