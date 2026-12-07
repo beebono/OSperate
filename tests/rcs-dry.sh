@@ -81,4 +81,6 @@ grep -q '/usr/libexec/dsos/frontend &$' "$T/plan" || fail "frontend not launched
 grep -q '^udevd --daemon$' "$T/plan" || fail "no udevd: SDL finds no buttons or touchscreen"
 grep -q '^udevadm trigger --action=add --subsystem-match=input &$' "$T/plan" || fail "udev not told about the input devices, or not in the background"
 [ "$(line 'dsos-panels &')" -lt "$(line 'udevd --daemon')" ] || fail "udevd before the panels"
+[ "$(line '^readahead ')" = 1 ] || fail "DSperate's libraries are not read ahead first thing"
+grep -q '^readahead .*/usr/bin/dsperate .*/usr/lib/libmali.so.1 .*&$' "$T/plan" || fail "read-ahead misses dsperate or libmali, or is not in the background"
 echo "PASS rcs-dry"

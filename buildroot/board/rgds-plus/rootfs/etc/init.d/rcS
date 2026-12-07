@@ -68,6 +68,11 @@ later() {
     $BL net
 }
 
+# DSperate's binary and libraries into the page cache, in the order it needs them,
+# while the rest of the boot runs: read cold off the card they cost it about 0.85 s
+# (libmali alone is 60 MB; SDL_Init loads it through GBM).
+RA="/usr/bin/dsperate /usr/lib/libstdc++.so.6 /lib/libudev.so.1 /usr/lib/libSDL2-2.0.so.0 /usr/lib/libasound.so.2 /usr/lib/libdrm.so.2 /usr/lib/libmali.so.1 /usr/lib/libvulkan.so.1"
+if [ -n "$DSOS_DRY" ]; then echo "readahead $RA &"; else cat $RA > /dev/null 2>&1 & fi
 run mount -t proc proc /proc
 run mount -t sysfs sysfs /sys
 run mount -t debugfs debugfs /sys/kernel/debug
