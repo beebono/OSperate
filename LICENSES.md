@@ -20,7 +20,6 @@ Every component shipped in a dsOS image, and every file under `/lib/firmware`.
 | osperate-supervisor | in this tree (`buildroot/package/osperate-supervisor`) | GPL-3.0-or-later | this repository |
 | eudev | 3.2.14 | GPL-2.0-or-later, libudev LGPL-2.1-or-later | https://github.com/eudev-project/eudev |
 | SDL2 | as pinned by Buildroot 2026.02.3 | Zlib | https://libsdl.org |
-| fastfetch | 2.70.0, with its bundled yyjson | MIT | https://github.com/fastfetch-cli/fastfetch |
 | libmali (Mali-G52 EGL, GLES, GBM, Vulkan) | g29p1, `4233031d818e97a19e8a9cdbbd5c15795ededd93`, with ROCKNIX's patches | proprietary (Rockchip/Arm end user licence, `END_USER_LICENCE_AGREEMENT.txt`) | https://github.com/JeffyCN/mirrors (libmali) |
 | mali_kbase (Mali Bifrost kernel driver) | ROCKNIX's tree, `39da994bb6fc8819e5e8c1873907dd21d17e53c1`, with ROCKNIX's patches | GPL-2.0 | https://github.com/rocknix/mali_kbase |
 | BlueZ | as pinned by Buildroot 2026.02.3 | GPL-2.0+, LGPL-2.1+ | https://www.bluez.org |
