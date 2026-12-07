@@ -8,8 +8,7 @@ is no launcher and no desktop.
 OSperate is built on [dsOS](https://github.com/slot-cfw/dsOS), a minimal mainline
 Linux for the RG DS+. dsOS provides the board support, boot, sleep, Wi-Fi,
 Bluetooth and the build. OSperate adds DSperate, the supervisor that runs it, the
-GPU blob and the card layout. Version 0.0.1 is in development and runs on the
-owner's RG DS+.
+GPU blob and the card layout.
 
 ## What it does
 
