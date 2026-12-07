@@ -8,6 +8,7 @@
 C=${DSOS_CARD:-/mnt/sdcard}
 D=$C/dsOS/dsperate
 RUN=${DSOS_RUN:-/run/dsos}
+C2=${DSOS_CARD2:-/mnt/sdcard2}   # the second slot's card, when one is in (dsos/card)
 
 # A card with dsOS's own frontend hook (System/launch_frontend.sh, started by rcS)
 # runs that instead: stay out of its way, without init respawning this.
@@ -43,6 +44,7 @@ bios7i = $C/BIOS/dsi_bios7.bin
 dsi_firmware = $C/BIOS/dsi_firmware.bin
 dsi_nand = $C/BIOS/dsi_nand.bin
 games = $C/Roms
+games_extra = $C2/Roms
 saves = $C/Saves
 states = $C/States
 
@@ -50,6 +52,8 @@ states = $C/States
 console = ds
 EOF
 fi
+# A card set up before the second slot was used: its games folder, added once.
+grep -q '^games_extra[ =]' "$D/dsperate.ini" || sed -i "s|^games = .*|&\ngames_extra = $C2/Roms|" "$D/dsperate.ini"
 
 export HOME="$D"
 export XDG_CONFIG_HOME="$C/dsOS"
@@ -62,11 +66,12 @@ export SDL_AUDIODRIVER=alsa
 # headphone jack, and DSperate's own "speaker" and "headphones" are there too.
 export ALSA_CONFIG_PATH=/usr/share/alsa/alsa.conf:$RUN/asound.conf
 
-if [ -n "$DSOS_DRY" ]; then exec echo /usr/sbin/osperate-supervisor --run-dir /run/osperate --pad --suspend "$DSOS_SLEEP" --wifi /usr/libexec/dsos/wifi --log "$D/dsperate.log" -- /usr/bin/dsperate --fullscreen --dual-window; fi
+if [ -n "$DSOS_DRY" ]; then exec echo /usr/sbin/osperate-supervisor --run-dir /run/osperate --pad --suspend "$DSOS_SLEEP" --wifi /usr/libexec/dsos/wifi --card /usr/libexec/dsos/card --log "$D/dsperate.log" -- /usr/bin/dsperate --fullscreen --dual-window; fi
 exec /usr/sbin/osperate-supervisor \
     --run-dir /run/osperate \
     --pad \
     --suspend "$DSOS_SLEEP" \
     --wifi /usr/libexec/dsos/wifi \
+    --card /usr/libexec/dsos/card \
     --log "$D/dsperate.log" \
     -- /usr/bin/dsperate --fullscreen --dual-window

@@ -62,6 +62,9 @@ request with `unknown`.
 | `wifi-join`, then the SSID, the passphrase and the scan's security word, a line each | runs `CMD join` with those three lines on its input | `joined<tab>ADDRESS`; or `failed<tab>` and `passphrase` (not one WPA can take), `auth` (turned down), `timeout`, `dhcp` or `radio` |
 | `wifi-status` | runs `CMD status` | `connected<tab>SSID<tab>ADDRESS`, or `off` |
 
+| `card-status` | runs the `--card` command as `CMD status` | `mounted<tab>MOUNT POINT`, or `none` |
+| `card-eject` | runs `CMD eject`: sync, then unmount the second slot's card | `ejected`; `none` if no card was mounted; `failed<tab>busy` if a file on it is open (the running game) |
+
 The Wi-Fi requests are answered only with `--wifi CMD` (dsOS's is
 `/usr/libexec/dsos/wifi`); without it they are `unknown`. The command's
 output is the reply, so the format is the command's. An SSID is written the
@@ -71,6 +74,17 @@ that was joined is kept in the card's `dsOS/wifi.conf`, which is what boot
 starts Wi-Fi from; a join that fails puts the file back as it was. The
 passphrase is never logged. A scan takes about four seconds and a join up to
 half a minute; the supervisor answers nothing else meanwhile.
+
+The card requests are answered only with `--card CMD` (dsOS's is
+`/usr/libexec/dsos/card`). A card put in the second slot is mounted at
+`/mnt/sdcard2` by udev (`90-dsos-card.rules`), or by rcS if it is in at boot:
+FAT32, exFAT or ext4, the first partition that mounts. The boot card is never
+taken for one. DSperate lists the games in its `Roms/` folder (`paths.games_extra`
+in `dsperate.ini`; `Roms/NDS` too) beside the main card's, reads the list again
+each time it comes up, and offers EJECT SD CARD 2 on its OPTIONS page while a
+card is mounted. Saves and states stay on the main card. A card pulled without
+being ejected is unmounted when the kernel reports it gone; FAT is mounted
+`flush` for that case.
 
 DSperate raises its Wi-Fi page, which sends these, when the console looks
 for a Nintendo Wi-Fi USB Connector: the button of that name in a DS game's

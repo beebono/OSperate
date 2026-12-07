@@ -1,0 +1,2 @@
+# A card going into or out of the second slot (dsos/card leaves the boot card alone).
+ACTION=="add|remove", SUBSYSTEM=="block", KERNEL=="mmcblk[0-9]*", RUN+="/usr/libexec/dsos/card $env{ACTION} %k"

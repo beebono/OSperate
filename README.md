@@ -46,6 +46,12 @@ grows to fill the card.
 The DSi NAND is about 241 MB and doesn't fit before the first boot has grown the
 partition. Copy it, and any large set of games, after that boot.
 
+The second card slot takes a card of games too: put them in its `Roms/` folder
+(`Roms/NDS` is read as well) and they are listed with the main card's, whether the
+card goes in before or after power-on. FAT32, exFAT and ext4 cards are read. Before
+pulling it, choose **EJECT SD CARD 2** under OPTIONS in DSperate's menu. Saves and
+states stay on the main card.
+
 A card holding dsOS's frontend hook (`System/launch_frontend.sh`) runs that
 frontend instead of DSperate.
 

@@ -103,6 +103,8 @@ run syslogd -O /var/log/messages -s 1024 -b 1
 run klogd
 run /usr/libexec/dsos/grow
 run mount -t vfat -o rw,noatime "$(partdev DSOS)" /mnt/sdcard
+# A card already in the second slot: udev was not asked to replay block devices.
+run /usr/libexec/dsos/card scan
 run $BL start
 run $BL mark init "$t_init"
 run $BL mark card

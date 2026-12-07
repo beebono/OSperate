@@ -1,0 +1,75 @@
+#!/bin/sh
+# The second card slot: a card put in it is mounted at /mnt/sdcard2, for the
+# games in its Roms folder. Nothing dsOS itself needs is on it, so it may come
+# and go while the handheld is on.
+#
+#   card add DEV | remove DEV   from udev (90-dsos-card.rules), DEV a kernel name
+#   card scan                   from rcS: a card already in the slot at boot
+#   card status                 mounted <tab> MOUNT POINT, or none
+#   card eject                  ejected, none, or failed <tab> busy
+#
+# status and eject are osperate-supervisor's card-* requests (--card): what they
+# print is the reply (docs/05-supervisor-contract.md).
+MP=${DSOS_CARD2:-/mnt/sdcard2}
+BOOT=${DSOS_CARD:-/mnt/sdcard}
+RUN=${DSOS_RUN:-/run/dsos}
+DEVDIR=${DSOS_DEV:-/dev}
+SYSBLOCK=${DSOS_SYS:-/sys}/block
+MOUNTS=${DSOS_MOUNTS:-/proc/mounts}
+run() { if [ -n "$DSOS_DRY" ]; then echo "$*"; else "$@"; fi; }
+
+# mmcblk2p1 -> mmcblk2: the card a partition is on.
+disk() { echo "${1%p[0-9]*}"; }
+mounted_dev() { awk -v m="$1" '$2 == m { sub(".*/", "", $1); print $1; exit }' "$MOUNTS"; }
+fstype() {
+    if [ -n "$DSOS_BLKID" ]; then "$DSOS_BLKID" "$1"; else blkid "$1" 2>/dev/null; fi | sed -n 's/.*[ :]TYPE="\([^"]*\)".*/\1/p' | head -n 1
+}
+
+add() {
+    case $1 in mmcblk[0-9]*) ;; *) return 1 ;; esac
+    # Never the card dsOS runs from.
+    [ "$(disk "$1")" != "$(disk "$(mounted_dev "$BOOT")")" ] || return 1
+    [ -z "$(mounted_dev "$MP")" ] || return 1
+    case $(fstype "$DEVDIR/$1") in
+    # flush: FAT's writes go out as they are made, for a card that is pulled without being ejected.
+    vfat) opts=rw,noatime,flush; t=vfat ;;
+    exfat) opts=rw,noatime; t=exfat ;;
+    ext4) opts=rw,noatime; t=ext4 ;;
+    *) return 1 ;;
+    esac
+    run mount -t $t -o $opts "$DEVDIR/$1" "$MP"
+}
+
+remove() {
+    m=$(mounted_dev "$MP")
+    [ -n "$m" ] && [ "$(disk "$m")" = "$(disk "$1")" ] || return 0
+    run umount -l "$MP"
+}
+
+scan() {
+    for d in "$SYSBLOCK"/mmcblk[0-9]*; do
+        [ -e "$d" ] || continue
+        n=${d##*/}
+        case $n in *boot*|*rpmb*) continue ;; esac
+        for p in "$d"/"$n"p[0-9]* "$d"; do
+            [ -e "$p" ] || continue
+            add "${p##*/}" && return 0
+        done
+    done
+    return 0
+}
+
+case $1 in
+add) add "$2" || true ;;
+remove) remove "$2" ;;
+scan) scan ;;
+status)
+    if [ -n "$(mounted_dev "$MP")" ]; then printf 'mounted\t%s\n' "$MP"; else echo none; fi ;;
+eject)
+    if [ -z "$(mounted_dev "$MP")" ]; then echo none
+    else
+        sync
+        if run umount "$MP" 2>/dev/null; then echo ejected; else printf 'failed\tbusy\n'; fi
+    fi ;;
+*) echo unknown ;;
+esac

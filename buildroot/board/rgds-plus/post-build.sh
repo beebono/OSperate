@@ -8,7 +8,7 @@ rm -f "$T"/lib/udev/rules.d/80-drivers.rules
 # The hardware database is not built (SDL needs only the input types udev works out);
 # its sources would still be installed.
 rm -rf "$T"/etc/udev/hwdb.d
-mkdir -p "$T/mnt/sdcard" "$T/run" "$T/root"
+mkdir -p "$T/mnt/sdcard" "$T/mnt/sdcard2" "$T/run" "$T/root"
 chmod 700 "$T/root"
 printf 'BASEOS_TARGET=rgdsplus\nBASEOS_MODEL="Anbernic RG DS+"\nBASEOS_VERSION=%s\nBASEOS_PLATFORM=rk3568\nBASEOS_PANEL_ROTATION_CCW=0\n' \
     "$V" > "$T/etc/baseos-release"
