@@ -22,6 +22,7 @@ The split:
 | `OSPERATE` | `1`, the contract version |
 | `OSPERATE_RUN` | a writable directory (normally `/run/osperate`) for the handoff file |
 | `OSPERATE_CONTROL` | the file descriptor of DSperate's end of the control socket (below); unset if none could be made |
+| `OSPERATE_DISPLAY_GATE` | files, `:`-separated (set by `osperate-start`, passed through): DSperate loads its settings, BIOS and game, then waits before it opens the display until one of them exists, at most 10 s. OSperate gives `/run/dsos/logo-done` (the boot logo has played to its last frame) and `/run/dsos/panels-failed` |
 
 DSperate uses the exit codes below only when both are set. Without them it
 behaves as it does anywhere else: its menu rows restart it in place
