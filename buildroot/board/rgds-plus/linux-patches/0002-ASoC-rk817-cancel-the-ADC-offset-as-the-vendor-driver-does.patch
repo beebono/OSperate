@@ -1,0 +1,23 @@
+From: OSperate
+Subject: [PATCH] ASoC: rk817: cancel the ADC offset as the vendor driver does
+
+The vendor kernel writes 0x30 to AMIC_CFG1 when capture powers up; mainline
+leaves it at its reset value 0x00. Measured on the RG DS Plus, that leaves a
+DC offset of about -430 LSB in every capture at 0 dB of mic gain (-1750 at
++12 dB), which 0x30 removes. Write it once at init, through the regmap.
+---
+--- a/sound/soc/codecs/rk817_codec.c	2026-12-07 19:23:13.117301910 -0600
++++ b/sound/soc/codecs/rk817_codec.c	2026-12-07 19:23:13.127565246 -0600
+@@ -46,6 +46,12 @@
+ 		snd_soc_component_update_bits(component, RK817_CODEC_AMIC_CFG0, MIC_DIFF_MASK,
+ 			MIC_DIFF_EN);
+ 	}
++	/*
++	 * The vendor driver's capture value (undocumented). Without it the ADC reads
++	 * about -430 LSB off zero at 0 dB of mic gain, and -1750 at +12 dB; with it
++	 * the offset is gone. The level of the microphone is the same either way.
++	 */
++	snd_soc_component_write(component, RK817_CODEC_AMIC_CFG1, 0x30);
+ 
+ 	return 0;
+ }

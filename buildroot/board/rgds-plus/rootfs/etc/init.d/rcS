@@ -43,6 +43,10 @@ audio() {
     m=/etc/dsos/asound.state
     [ -f "$C/asound.state" ] && m=$C/asound.state
     run alsactl -f "$m" restore
+    # The codec's microphone reads about 33 dB low, little more than the ADC's
+    # own noise, until the codec's DAC has run once since boot. The sound plays
+    # on the amps, not the codec, so run it here: a tenth of a second of silence.
+    run aplay -q -D hw:rk817hp -t raw -f S16_LE -c 2 -r 48000 -s 4800 /dev/zero
     if [ -n "$DSOS_DRY" ]; then
         echo "dsos-jack | audio-route &"
     else

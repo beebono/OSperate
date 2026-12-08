@@ -91,6 +91,28 @@ range. Slot scales samples itself and leaves the amps alone.
 BananaOS's `usr/libexec/banana/volume` holds a 101-step table from percent to
 attenuation.
 
+The built-in microphone is on the codec's left channel; the right channel
+carries only noise. It needs three things the mainline rk817 driver does not do
+on its own:
+
+- **The codec's DAC must have run once since boot.** Until then the microphone
+  reads about 33 dB low, little more than the ADC's own noise (a flat -71 dBFS),
+  and gain only makes that noise louder. The sound plays on the amps, so nothing
+  else starts the DAC unless headphones are used. `rcS` plays a tenth of a
+  second of silence on `hw:rk817hp` after the mixer restore. Once the DAC has
+  run, `DDAC_POPD_DACST` (PMIC register 0x30) reads 0x04 or 0x06 instead of 0x02.
+  The state survives a deep sleep (checked 2026-12-07), so resume needs nothing.
+- **`Mic Capture Gain` latches when the capture path powers up.** A change while
+  a capture is open does nothing until the next open. dsOS restores it to 10
+  (+12 dB, the vendor default). At that gain, speech reaches about -9 to -6 dBFS
+  at its peaks.
+- **`AMIC_CFG1` (0x28) = 0x30,** the vendor driver's value, cancels the ADC's DC
+  offset (about -430 LSB at 0 dB, -1750 at +12 dB). The board's kernel patch
+  `0002` writes it at codec init.
+
+`Mic Capture Gain` is the codec's analog PGA, from -18 to +27 dB in 3 dB steps.
+`Master Capture Volume` is a digital attenuation and is already at 0 dB, its top.
+
 The right amp (`2-0035`) logs `check pll lock fail` and `device start failed` on
 every stream start, on dsOS and BananaOS alike, and plays anyway. Both speakers
 were heard at the same level with the same tone. Ignore the messages.

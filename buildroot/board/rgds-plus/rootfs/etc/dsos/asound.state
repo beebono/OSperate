@@ -44,8 +44,8 @@ state.rk817hp {
 	control.4 {
 		iface MIXER
 		name 'Mic Capture Gain'
-		value.0 6
-		value.1 6
+		value.0 10
+		value.1 10
 		comment {
 			access 'read write'
 			type INTEGER
@@ -53,8 +53,8 @@ state.rk817hp {
 			range '0 - 15'
 			dbmin -1800
 			dbmax 2700
-			dbvalue.0 0
-			dbvalue.1 0
+			dbvalue.0 1200
+			dbvalue.1 1200
 		}
 	}
 	control.5 {
