@@ -52,6 +52,15 @@ fi
 # A card set up before the second slot was used: its games folder, added once.
 grep -q '^games_extra[ =]' "$D/dsperate.ini" || sed -i "s|^games = .*|&\ngames_extra = $C2/Roms|" "$D/dsperate.ini"
 
+# The Lite profile (a Lite image's /etc/osperate/lite, or ui.profile = lite in the settings) is for the battery:
+# the CPU stops one step short of its top one, which costs 1150 mV for 8% more clock than 1800 MHz at 1050 mV.
+# Measured on Spirit Tracks and New Super Mario Bros.: 3-5% less from the battery, no frame lost; the step
+# below (1608) saves twice that and makes Spirit Tracks late on one frame in eight.
+F=${DSOS_CPUFREQ:-/sys/devices/system/cpu/cpufreq/policy0}
+if [ -f "${DSOS_ETC:-/etc/osperate}/lite" ] || sed -n '/^\[ui\]/,/^\[/p' "$D/dsperate.ini" | grep -q '^profile *= *lite *$'; then
+    [ -w "$F/scaling_max_freq" ] && echo 1800000 > "$F/scaling_max_freq"
+fi
+
 export HOME="$D"
 export XDG_CONFIG_HOME="$C/dsOS"
 export XDG_CACHE_HOME="$D/cache"

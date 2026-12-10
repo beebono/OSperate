@@ -23,6 +23,17 @@ echo "$out" | grep -q -- '--card /usr/libexec/dsos/card' || fail "card command: 
 grep -qx "games_extra = /mnt/sdcard2/Roms" "$I" || fail "second card's games folder: $(cat "$I")"
 echo "$out" | grep -q -- "--log $T/card/dsOS/dsperate/dsperate.log" || fail "log path: $out"
 echo "$out" | grep -q -- '-- /usr/bin/dsperate --fullscreen --dual-window' || fail "command: $out"
+# The Lite profile's CPU cap: only for a Lite image or ui.profile = lite, and never without them.
+mkdir -p "$T/cpu" "$T/etc"; echo 1992000 > "$T/cpu/scaling_max_freq"
+lite() { DSOS_DRY=1 DSOS_CARD="$T/card" DSOS_RUN="$T/run" DSOS_CPUFREQ="$T/cpu" DSOS_ETC="$T/etc" sh "$T/start" > /dev/null; cat "$T/cpu/scaling_max_freq"; }
+[ "$(lite)" = 1992000 ] || fail "the clock is capped outside the Lite profile"
+cp "$I" "$T/ini"; printf '[video]\nprofile = lite\n\n[ui]\nprofile = lite\n' >> "$I"
+[ "$(lite)" = 1800000 ] || fail "ui.profile = lite does not cap the clock"
+cp "$T/ini" "$I"; echo 1992000 > "$T/cpu/scaling_max_freq"; printf '[video]\nprofile = lite\n' >> "$I"
+[ "$(lite)" = 1992000 ] || fail "a profile key outside [ui] capped the clock"
+cp "$T/ini" "$I"; touch "$T/etc/lite"
+[ "$(lite)" = 1800000 ] || fail "a Lite image does not cap the clock"
+rm "$T/etc/lite"
 echo '[video]' > "$I"
 DSOS_DRY=1 DSOS_CARD="$T/card" DSOS_RUN="$T/run" sh "$T/start" > /dev/null
 grep -qx '\[video\]' "$I" || fail "a kept settings file was overwritten"
