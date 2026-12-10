@@ -106,8 +106,12 @@ decision, because only DSperate can see the console. The sequence:
 2. **The guest gets its lid closed.** It plays its lid sound and goes to
    sleep (the ARM7's sleep halt).
 3. **The wait.** DSperate waits until the guest is asleep, then another
-   200 ms for the queued audio to drain. A game that never sleeps on a
-   closed lid gets 3 seconds.
+   200 ms for the queued audio to drain. A game that stays awake under a
+   closed lid (Duck Amuck is played that way) keeps running with both
+   backlights off: it gets 2 minutes, counted again each time it answers a button
+   press with a new sound (one started within a second of the press), and suspends at once if it goes to sleep in the
+   meantime. After a power-key press, a game that never sleeps gets
+   3 seconds.
 4. **The request.** It sends `suspend`, then waits for the reply.
 5. **On waking,** DSperate resyncs the console's clock and reopens the lid
    it closed for a power-key press. With the hall sensor, the real lid

@@ -17,7 +17,9 @@ GPU blob and the card layout.
   its first frame is up about 2.5 s after the kernel starts.
 - **The console's own behaviour.**
   - Closing the lid or pressing the power key sleeps the device. DSperate saves
-    first, and the guest hears its lid close.
+    first, and the guest hears its lid close. A game that stays awake under a
+    closed lid plays on with the screens dark, and the device sleeps 2 minutes
+    after it last answered a button press with a sound.
   - When a DS-mode firmware app (PictoChat, Download Play, Settings) powers the
     console off, DSperate starts over.
   - A DSi powering off, or a low battery, powers the device off.
