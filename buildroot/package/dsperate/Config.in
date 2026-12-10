@@ -24,4 +24,14 @@ config BR2_PACKAGE_DSPERATE_PGO
 	  tools/pgo-refresh.sh makes. The configure fails if the
 	  profile is missing or was made for other flags.
 
+config BR2_PACKAGE_DSPERATE_LITE
+	bool "the Lite profile alone"
+	help
+	  Builds DSperate with DSPERATE_LITE: the console and little
+	  else (no save states, cheats, screenshots, fast forward,
+	  panel effects or RetroAchievements), without its own DSi
+	  system fonts, so the menus are ASCII and English. The image
+	  is then OSperate Lite: /etc/osperate/lite marks it, and
+	  osperate-start caps the CPU clock for the battery.
+
 endif

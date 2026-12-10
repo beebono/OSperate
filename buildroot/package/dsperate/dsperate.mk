@@ -24,7 +24,8 @@ DSPERATE_CONF_OPTS = \
 	-DDSPERATE_TESTS=OFF \
 	-DDSPERATE_HEADLESS=OFF \
 	-DDSPERATE_WAYLAND=OFF \
-	-DDSPERATE_PGO=$(if $(BR2_PACKAGE_DSPERATE_PGO),use,OFF)
+	-DDSPERATE_PGO=$(if $(BR2_PACKAGE_DSPERATE_PGO),use,OFF) \
+	-DDSPERATE_LITE=$(if $(BR2_PACKAGE_DSPERATE_LITE),ON,OFF)
 
 # The build copy has no .git, so DSperate's cmake/version.cmake would find
 # OSperate's repository above it and stamp OSperate's tag and commit. Point git

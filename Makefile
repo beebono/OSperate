@@ -29,6 +29,18 @@ $(O)/.config:
 native-%: $(O)/.config
 	$(NATIVE) $*
 
+# OSperate Lite (buildroot/configs/lite.fragment: DSperate's Lite build, the 1800 MHz cap), from the same
+# output directory: only DSperate is built again. The image goes to out/dsos-$(BOARD)-lite.img.gz, and the
+# directory is left configured for the full image, whose DSperate the next `make` builds again.
+lite: $(O)/.config
+	cat buildroot/configs/dsos_rgds_plus_defconfig buildroot/configs/lite.fragment > $(O)/lite.defconfig
+	$(NATIVE) defconfig BR2_DEFCONFIG=$(O)/lite.defconfig
+	$(NATIVE) dsperate-dirclean
+	$(NATIVE)
+	mkdir -p out && cp --sparse=never $(O)/images/dsos-$(BOARD).img.gz out/dsos-$(BOARD)-lite.img.gz
+	$(NATIVE) dsos_rgds_plus_defconfig
+	$(NATIVE) dsperate-dirclean
+
 # The container build: for arm64 hosts, as dsOS has always been built.
 
 docker:
@@ -63,4 +75,4 @@ test:
 test-native:
 	@set -e; for t in $(or $(T),tests/*.sh); do echo "== $$t"; sh $$t; done
 
-.PHONY: all docker configs image image-dev shell test test-native update-card
+.PHONY: all lite docker configs image image-dev shell test test-native update-card

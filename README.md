@@ -30,6 +30,18 @@ GPU blob and the card layout.
 How DSperate and the supervisor talk (exit codes, sleep, power) is described in
 [docs/05-supervisor-contract.md](docs/05-supervisor-contract.md).
 
+## OSperate Lite
+
+A second image, `dsos-rgds-plus-lite.img.gz`, for the longest battery and the plainest console: the RG DS+
+as a DS or DSi and little else. Its DSperate is built as the Lite profile alone: no save states, cheats,
+screenshots, fast forward, frameskip, panel effects, picture-in-picture layouts or RetroAchievements, and
+no hotkeys but the pause menu's. The 3D is drawn on the GPU at the DS's resolution with the DS's own
+edge anti-aliasing, and the CPU stops one step short of its top clock. The menus are in English only.
+Wi-Fi, local wireless, DSi mode and the cards work as in the full image, and the two use the same card
+layout, so `tools/update-card.sh` moves a card from one to the other.
+
+The full image offers the same behaviour with `profile = lite` under `[ui]` in `dsOS/dsperate/dsperate.ini`.
+
 ## The card
 
 One FAT32 partition, `DSOS`, holds everything that is yours. On first boot it
@@ -100,6 +112,7 @@ git clone --recurse-submodules https://github.com/beebono/OSperate
 cd OSperate
 make                  # native build into output/rgds-plus
 make test-native      # the test scripts, against that build
+make lite             # OSperate Lite, to out/dsos-rgds-plus-lite.img.gz
 ```
 
 The image is written to `output/rgds-plus/images/dsos-rgds-plus.img.gz`. Any

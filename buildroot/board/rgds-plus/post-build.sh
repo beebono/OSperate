@@ -22,4 +22,8 @@ ln -sfn /run/dsos/asound.conf "$T/etc/asound.conf"
 # No boot logo (dsOS's is for the slot CFW): dsos-panels lights the panels black and
 # DSperate shows as soon as it is ready. Drop one a previous build left in the target.
 rm -f "$T/usr/share/dsos/bootlogo.dsl"
+# OSperate Lite (BR2_PACKAGE_DSPERATE_LITE): the marker osperate-start reads. Removed again when the same
+# output directory goes back to the full build.
+if grep -q '^BR2_PACKAGE_DSPERATE_LITE=y' "$BR2_CONFIG"; then mkdir -p "$T/etc/osperate"; : > "$T/etc/osperate/lite"
+else rm -rf "$T/etc/osperate"; fi
 rm -rf "$T/usr/share/man" "$T/usr/share/doc" "$T/usr/share/info"
