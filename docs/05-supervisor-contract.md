@@ -63,7 +63,7 @@ request with `unknown`.
 
 | Request | What the supervisor does | Reply |
 |---|---|---|
-| `suspend` | `sync`, then the sleep state into `/sys/power/state` (`--sleep-state`: `mem` by default, `freeze` for s2idle), which returns once the handheld wakes | `resumed`; `battery-low` if it woke with the battery too low to go on (a `--suspend` command's exit status 3: dsOS's sleep, waking every 4 hours, finds 5% or less); `failed` if it could not suspend |
+| `suspend` | `sync`, then the sleep state into `/sys/power/state` (`--sleep-state`: `mem` by default, `freeze` for s2idle), which returns once the handheld wakes | `resumed`; `battery-low` if it woke with the battery too low to go on (a `--suspend` command's exit status 3: dsOS's sleep, waking every 4 hours (every 5 minutes while charging), finds 5% or less); `failed` if it could not suspend |
 
 | `wifi-scan` | runs the `--wifi` command as `CMD scan` | `ok`, then a line per network, strongest first: signal in dBm, `open`/`wpa`/`wep`/`sae`/`eap`, the SSID, tab-separated; or `failed<tab>radio` |
 | `wifi-join`, then the SSID, the passphrase and the scan's security word, a line each | runs `CMD join` with those three lines on its input | `joined<tab>ADDRESS`; or `failed<tab>` and `passphrase` (not one WPA can take), `auth` (turned down), `timeout`, `dhcp` or `radio` |
@@ -118,6 +118,20 @@ decision, because only DSperate can see the console. The sequence:
    decides: if it is still shut, the handheld goes back to sleep. Power-key
    events right after waking are ignored until the key is released, so the
    press that woke the handheld does not put it back to sleep.
+
+Some wakes never reach DSperate: dsOS's sleep (`/usr/libexec/dsos/sleep`)
+handles them and suspends again before it answers, so the console stays
+asleep and no frame runs.
+
+- **The charger going in or out** wakes the handheld. Under a shut lid, or
+  after a power-key sleep, the sleep sets the amber charge LED from the
+  battery's state and goes back to sleep. (The kernel's `battery-charging`
+  trigger follows a moment too late for that, so the sleep takes the LED
+  from it for as long as it lasts and gives it back at the end.)
+- **The alarm.** While the battery charges it is set 5 minutes ahead, so the
+  LED goes out soon after the battery is full; otherwise 4 hours ahead, for
+  the battery check. Either way the handheld sleeps on, unless the battery
+  is at 5% or less (`battery-low`).
 
 Holding the power key for 2 seconds is POWER OFF (exit 70). The kernel's
 wake sources (the hall sensor, the power key) are the OS image's to set up.

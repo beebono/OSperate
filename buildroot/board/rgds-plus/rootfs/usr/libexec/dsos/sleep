@@ -5,7 +5,13 @@ HOOK=${DSOS_HOOK:-/usr/libexec/dsos/sleep-hooks}
 LOG=$CARD/dsOS/logs/sleep.log
 ALARM=$SYS/class/rtc/rtc0/wakealarm
 BATTERY=$SYS/class/power_supply/battery
+CHARGER=$SYS/class/power_supply/charger
+LED=$SYS/class/leds/amber:charging
 CHECK_SECONDS=14400
+# While it charges: often enough that the charge LED goes out soon after the battery is full or the charger
+# has gone (pulling the plug wakes the handheld; the battery filling up does not).
+CHARGING_SECONDS=300
+SETTLE=${DSOS_SETTLE:-1}
 LOW_PERCENT=5
 
 suspend() {
@@ -26,6 +32,41 @@ battery_low() {
     [ "$level" -le $LOW_PERCENT ]
 }
 
+charging() {
+    [ "$(cat "$BATTERY/status" 2>/dev/null)" = Charging ]
+}
+
+# The charge LED is the kernel's (its battery-charging trigger), which follows the charger a moment after an
+# event: too late on a wake that goes straight back to sleep. With the lid shut it is set here instead.
+led_take() {
+    [ -w "$LED/brightness" ] || return 0
+    led_trigger=$(sed -n 's/.*\[\(.*\)\].*/\1/p' "$LED/trigger" 2>/dev/null)
+    echo none > "$LED/trigger" 2>/dev/null
+    led_set
+}
+
+led_set() {
+    [ -w "$LED/brightness" ] || return 0
+    if charging; then cat "$LED/max_brightness" 2>/dev/null > "$LED/brightness" || echo 1 > "$LED/brightness"
+    else echo 0 > "$LED/brightness"; fi
+}
+
+led_give() {
+    [ -w "$LED/brightness" ] || return 0
+    [ -n "$led_trigger" ] && [ "$led_trigger" != none ] && echo "$led_trigger" > "$LED/trigger" 2>/dev/null
+    return 0
+}
+
+plugged() {
+    cat "$CHARGER/online" 2>/dev/null
+}
+
+# A wake nobody asked for: the alarm went off (the kernel empties wakealarm then), or the charger went in or
+# out. After a power-key sleep, with the lid open, these go back to sleep as a shut lid does.
+unattended() {
+    [ -z "$(cat "$ALARM" 2>/dev/null)" ] || [ "$(plugged)" != "$was_plugged" ]
+}
+
 uptime_s() {
     cut -d' ' -f1 /proc/uptime
 }
@@ -38,9 +79,13 @@ log() {
 sync
 mode=deep
 status=0
+by_key=1
+lid_shut && by_key=0
+led_take
 while :; do
     echo 0 > "$ALARM"
-    echo "+$CHECK_SECONDS" > "$ALARM"
+    if charging; then echo "+$CHARGING_SECONDS" > "$ALARM"; else echo "+$CHECK_SECONDS" > "$ALARM"; fi
+    was_plugged=$(plugged)
     from=$(uptime_s)
     if ! suspend $mode; then
         if [ $mode = deep ]; then
@@ -58,7 +103,16 @@ while :; do
         status=3
         break
     fi
-    lid_shut || break
+    if ! lid_shut; then
+        [ $by_key = 1 ] || break
+        # The charger's own wake can come a moment before its state reads as changed.
+        unattended || { sleep 0.2; unattended; } || break
+    fi
+    # Going back to sleep, DSperate none the wiser: the charger's state a moment after what woke the handheld
+    # (a plug going in or out, the alarm), then the LED to match.
+    sleep "$SETTLE"
+    led_set
 done
+led_give
 "$HOOK" post
 exit $status

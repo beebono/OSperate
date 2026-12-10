@@ -13,6 +13,11 @@ world() {
     printf ' gpio-19  (                    |LID                 ) in  %s IRQ ACTIVE LOW\n' "$1" > "$T/sys/kernel/debug/gpio"
     echo "$2" > "$T/sys/class/power_supply/battery/capacity"
     echo Discharging > "$T/sys/class/power_supply/battery/status"
+    mkdir -p "$T/sys/class/power_supply/charger" "$T/sys/class/leds/amber:charging"
+    echo 0 > "$T/sys/class/power_supply/charger/online"
+    echo 'none [battery-charging] timer' > "$T/sys/class/leds/amber:charging/trigger"
+    echo 1 > "$T/sys/class/leds/amber:charging/max_brightness"
+    echo 0 > "$T/sys/class/leds/amber:charging/brightness"
     : > "$T/sys/class/rtc/rtc0/wakealarm"
     : > "$T/calls"
 }
@@ -27,15 +32,35 @@ if [ "$n" -ge "${DSOS_TEST_OPEN_AFTER:-1}" ]; then
 fi
 exit 0
 EOF
+# A suspend that the charger going in ends, the lid as it was; then (DSOS_TEST_ALARM_THEN) one the alarm ends
+# with the battery full; the next one ends with the lid open.
+cat > "$T/suspend-plug" <<'EOF'
+#!/bin/sh
+L="$DSOS_TEST/sys/class/leds/amber:charging"
+echo "led $(cat "$L/brightness") $(cat "$L/trigger")" >> "$DSOS_TEST/calls"
+echo "suspend $1 alarm $(cat "$DSOS_TEST/sys/class/rtc/rtc0/wakealarm")" >> "$DSOS_TEST/calls"
+n=$(grep -c '^suspend' "$DSOS_TEST/calls")
+if [ "$n" = 1 ]; then
+    echo 1 > "$DSOS_TEST/sys/class/power_supply/charger/online"
+    echo Charging > "$DSOS_TEST/sys/class/power_supply/battery/status"
+elif [ -n "$DSOS_TEST_ALARM_THEN" ] && [ "$n" = 2 ]; then
+    : > "$DSOS_TEST/sys/class/rtc/rtc0/wakealarm"
+    echo Full > "$DSOS_TEST/sys/class/power_supply/battery/status"
+else
+    sed -i.bak 's/ lo / hi /' "$DSOS_TEST/sys/kernel/debug/gpio"
+    echo woken >> "$DSOS_TEST/calls"
+fi
+exit 0
+EOF
 cat > "$T/hook" <<'EOF'
 #!/bin/sh
 echo "hook $*" >> "$DSOS_TEST/calls"
 EOF
-chmod +x "$T/suspend" "$T/hook"
+chmod +x "$T/suspend" "$T/suspend-plug" "$T/hook"
 
 run_sleep() {
-    DSOS_TEST="$T" DSOS_SYS="$T/sys" DSOS_CARD="$T/card" DSOS_RUN="$T/run" \
-        DSOS_SUSPEND="$T/suspend" DSOS_HOOK="$T/hook" sh "$S"
+    DSOS_TEST="$T" DSOS_SYS="$T/sys" DSOS_CARD="$T/card" DSOS_RUN="$T/run" DSOS_SETTLE=0 \
+        DSOS_SUSPEND="${SUSPEND:-$T/suspend}" DSOS_HOOK="$T/hook" sh "$S"
 }
 line() { grep -n "$1" "$T/calls" | head -1 | cut -d: -f1; }
 
@@ -57,6 +82,28 @@ world lo 4
 DSOS_TEST_OPEN_AFTER=5 run_sleep && fail "low battery with the lid shut did not report itself" || rc=$?
 [ "$rc" = 3 ] || fail "low battery exit was $rc, not 3"
 [ "$(grep -c '^suspend' "$T/calls")" = 1 ] || fail "low battery went back to sleep"
+
+# The charger goes in under a shut lid: the LED lights and the handheld sleeps again, with a 5 minute alarm;
+# once the alarm finds the battery full the LED goes out and the alarm is the long one. The trigger comes back.
+world lo 80
+SUSPEND="$T/suspend-plug" DSOS_TEST_ALARM_THEN=1 run_sleep || fail "a sleep the charger interrupts failed"
+[ "$(grep -c '^suspend deep' "$T/calls")" = 3 ] || fail "the charger going in under a shut lid ended the sleep"
+[ "$(grep '^suspend' "$T/calls" | sed -n 1p)" = "suspend deep alarm +14400" ] || fail "first alarm: $(grep '^suspend' "$T/calls" | sed -n 1p)"
+[ "$(grep '^suspend' "$T/calls" | sed -n 2p)" = "suspend deep alarm +300" ] || fail "no 5 minute alarm while charging"
+[ "$(grep '^suspend' "$T/calls" | sed -n 3p)" = "suspend deep alarm +14400" ] || fail "the 5 minute alarm stayed once full"
+[ "$(grep '^led' "$T/calls" | sed -n 1p)" = "led 0 none" ] || fail "the LED was not taken from its trigger: $(grep '^led' "$T/calls" | sed -n 1p)"
+[ "$(grep '^led' "$T/calls" | sed -n 2p)" = "led 1 none" ] || fail "the charge LED did not light before sleeping again"
+[ "$(grep '^led' "$T/calls" | sed -n 3p)" = "led 0 none" ] || fail "the charge LED stayed lit with the battery full"
+[ "$(cat "$T/sys/class/leds/amber:charging/trigger")" = battery-charging ] || fail "the LED's trigger was not given back"
+[ "$(grep -c 'hook post' "$T/calls")" = 1 ] || fail "post hooks ran on a charger wake"
+
+# A power-key sleep (lid open): the charger and the alarm go back to sleep, anything else wakes.
+world hi 80
+SUSPEND="$T/suspend-plug" DSOS_TEST_ALARM_THEN=1 run_sleep || fail "a power-key sleep the charger interrupts failed"
+[ "$(grep -c '^suspend deep' "$T/calls")" = 3 ] || fail "a power-key sleep: $(grep -c '^suspend' "$T/calls") suspends, not 3"
+world hi 80
+run_sleep || fail "a plain power-key sleep failed"
+[ "$(grep -c '^suspend deep' "$T/calls")" = 1 ] || fail "a power-key sleep did not end on a wake of the user's"
 
 world lo 80
 DSOS_TEST_FAIL_DEEP=1 run_sleep || fail "a failed deep sleep did not fall back"
